@@ -12,9 +12,17 @@
  * form costs completions, and the CRM already gets the article they were
  * reading, so a name adds little.
  *
- * Renders nothing unless a magnet resolves AND it has a file. A magnet with no
- * file is an offer that cannot be fulfilled, which is exactly the state the
- * demo page was in, so it is treated as not configured.
+ * Two kinds of offer, set by the magnet's `kind` field:
+ *
+ *   download  the default. Renders nothing unless a file resolves, because an
+ *             offer that cannot be fulfilled is worse than no offer at all,
+ *             which is exactly the state the demo page was in.
+ *   reminder  a signup with nothing to send back, for seasonal prompts. No
+ *             download, no file required; the follow-up is scheduled in the
+ *             CRM, so all this has to do is capture the address and say so.
+ *
+ * The kind is stored rather than inferred from a missing file, so a magnet that
+ * is simply half-written stays hidden instead of going live as a signup form.
  */
 import { CONSENT_TEXT } from "@/content/copy/consent";
 
@@ -28,6 +36,8 @@ interface Props {
     ctaLabel: string;
     image?: string;
     successBody?: string;
+    /** download (default) | reminder */
+    kind?: string;
     /** card (default) | banner | compact */
     variant?: string;
     /** brand-secondary (default) | primary | alt | muted */
@@ -38,7 +48,8 @@ interface Props {
 }
 
 const { magnet, postSlug } = Astro.props;
-const usable = Boolean(magnet?.file);
+const isReminder = magnet?.kind === "reminder";
+const usable = Boolean(magnet) && (isReminder || Boolean(magnet.file));
 
 // Layout and colour are per-magnet so the same offer can read as a quiet
 // in-article card on one page and a full-width band on another.
@@ -47,9 +58,9 @@ const theme = magnet?.theme ?? "brand-secondary";
 ---
 
 {usable && (
-  <aside class:list={["magnet", `magnet-${variant}`, `magnet-theme-${theme}`]} data-magnet data-slug={magnet.slug} data-file={magnet.file} data-post={postSlug}>
+  <aside class:list={["magnet", `magnet-${variant}`, `magnet-theme-${theme}`]} data-magnet data-slug={magnet.slug} data-file={magnet.file} data-kind={isReminder ? "reminder" : "download"} data-post={postSlug}>
     <div class="magnet-body">
-      <span class="magnet-kicker">Free download</span>
+      <span class="magnet-kicker">{isReminder ? "Free reminder" : "Free download"}</span>
       <h2>{magnet.title}</h2>
       {magnet.description && <p class="magnet-desc">{magnet.description}</p>}
 
@@ -82,9 +93,13 @@ const theme = magnet?.theme ?? "brand-secondary";
 
     {/* Swapped in after a successful capture. */}
     <div class="magnet-done" data-magnet-done hidden>
-      <h2>Here it is.</h2>
-      <p>{magnet.successBody ?? "Your download should start automatically. If it does not, use the link below."}</p>
-      <a class="magnet-dl" data-magnet-download href={magnet.file} download>Download {magnet.title}</a>
+      <h2>{isReminder ? "You're on the list." : "Here it is."}</h2>
+      <p>{magnet.successBody ?? (isReminder
+        ? "We'll email you when it's time, and nothing in between."
+        : "Your download should start automatically. If it does not, use the link below.")}</p>
+      {!isReminder && (
+        <a class="magnet-dl" data-magnet-download href={magnet.file} download>Download {magnet.title}</a>
+      )}
     </div>
   </aside>
 )}
@@ -96,7 +111,10 @@ const theme = magnet?.theme ?? "brand-secondary";
     const body = root.querySelector<HTMLElement>(".magnet-body");
     const err = root.querySelector<HTMLElement>("[data-magnet-error]");
     const file = root.dataset.file;
-    if (!form || !done || !body || !file) return;
+    const isReminder = root.dataset.kind === "reminder";
+    // A reminder has nothing to hand over, so a missing file is expected there
+    // and disqualifying everywhere else.
+    if (!form || !done || !body || (!file && !isReminder)) return;
 
     const fail = (msg: string) => {
       if (!err) return;
@@ -122,9 +140,11 @@ const theme = magnet?.theme ?? "brand-secondary";
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             email: input.value,
-            source: `magnet:${root.dataset.slug}`,
+            // The source is what the CRM shows on the lead, and a seasonal
+            // signup is a different intention from a download.
+            source: `${isReminder ? "reminder" : "magnet"}:${root.dataset.slug}`,
             magnet: root.dataset.slug,
-            tags: `src:magnet,magnet:${root.dataset.slug}`,
+            tags: `src:${isReminder ? "reminder" : "magnet"},magnet:${root.dataset.slug}`,
             page: root.dataset.post ? `/blog/${root.dataset.post}` : location.pathname,
             notes: `Downloaded "${root.dataset.slug}"`,
           }),
@@ -140,7 +160,8 @@ const theme = magnet?.theme ?? "brand-secondary";
 
       body.hidden = true;
       done.hidden = false;
-      // Start the download without navigating away from the article.
+      // Start the download without navigating away from the article. A reminder
+      // has no file, so there is nothing to click.
       const a = done.querySelector<HTMLAnchorElement>("[data-magnet-download]");
       a?.click();
     });

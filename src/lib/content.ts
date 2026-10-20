@@ -156,8 +156,36 @@ export async function getReviews() {
  * Downloadable offers. A post references one by slug, and marketing pages can
  * drop the same offer through the magnet:cta section.
  */
+/**
+ * Resolve a `file` or `image` field to a URL.
+ *
+ * Those two field types render a media-library picker in the admin, and the
+ * picker stores an object ({ id, provider, src, meta.storageKey, ... }) in what
+ * is still a TEXT column, rather than the plain URL string these fields held
+ * when they were typed `string`. Both shapes are accepted so an existing value
+ * keeps working and a hand-authored path stays valid:
+ *
+ *   "/files/calendar.pdf"                      a path typed by hand
+ *   { meta: { storageKey } }                   uploaded to R2 through the CMS
+ *   { src: "https://..." }                     an external provider
+ */
+function mediaUrl(v: any): string | undefined {
+  if (!v) return undefined;
+  if (typeof v === "string") return v || undefined;
+  const key = v.meta?.storageKey;
+  if (typeof key === "string" && key) {
+    return `/_emdash/api/media/file/${encodeURIComponent(key)}`;
+  }
+  if (typeof v.src === "string" && v.src) return v.src;
+  if (typeof v.id === "string" && v.id) {
+    return `/_emdash/api/media/file/${encodeURIComponent(v.id)}`;
+  }
+  return undefined;
+}
+
 function mapMagnet(e: any) {
   const d = e.data ?? {};
+  const file = mediaUrl(asJson<any>(d.file, d.file));
   return {
     id: e.id,
     data: {
@@ -166,9 +194,15 @@ function mapMagnet(e: any) {
       description: d.description ?? undefined,
       // Authored one per line, which is friendlier in a plain textarea than JSON.
       bullets: String(d.bullets ?? "").split("\n").map((x: string) => x.trim()).filter(Boolean),
-      file: d.file ?? undefined,
+      file,
+      // "download" hands over a file; "reminder" is a signup with nothing to
+      // send back (seasonal prompts, which are then scheduled in the CRM).
+      // Stored explicitly rather than inferred from a missing file, so a magnet
+      // that is simply half-finished stays hidden instead of going live as a
+      // signup form.
+      kind: (d.kind as string) || "download",
       ctaLabel: d.cta_label ?? "Send it to me",
-      image: d.image ?? undefined,
+      image: mediaUrl(asJson<any>(d.image, d.image)),
       successBody: d.success_body ?? undefined,
       // Presentation, chosen per magnet in the CMS. Falls back to the card
       // layout on the brand-secondary surface.

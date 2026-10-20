@@ -57,11 +57,12 @@ export interface Magnet {
   slug: string | null;
   status: string;
   title: string;
+  kind?: string;
   description?: string;
   bullets?: string;
-  file?: string;
+  file?: { id: string; src?: string; filename?: string; mimeType?: string; size?: number; provider?: string; meta?: Record<string, unknown> };
   cta_label?: string;
-  image?: string;
+  image?: { id: string; src?: string; alt?: string; width?: number; height?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> };
   success_body?: string;
   variant?: string;
   theme?: string;

@@ -14,7 +14,9 @@
     "seed": "node scripts/build-seed.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "typecheck": "astro check",
-    "validate": "astro check && astro build && npm run check:contrast"
+    "validate": "astro check && astro build && npm run check:contrast",
+    "magnets:sync": "node scripts/sync-magnet-options.mjs",
+    "deploy": "npm run magnets:sync && astro build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.1.3",

@@ -66,9 +66,12 @@ function normalize(body: Record<string, unknown>): NormalizedLead {
     if (!META_KEYS.has(k)) answers[k] = v;
   }
   const magnet = typeof body.magnet === "string" && body.magnet ? body.magnet : null;
+  // Every caller should send an explicit `source`. The fallbacks exist so a
+  // form that forgets one still lands somewhere meaningful instead of the old
+  // "magnet:unknown", which labelled contact and quote leads as failed magnets.
   const source =
     (typeof body.source === "string" && body.source) ||
-    (magnet ? `magnet:${magnet}` : "magnet:unknown");
+    (magnet ? `magnet:${magnet}` : "form");
 
   const lead: NormalizedLead = {
     receivedAt: new Date().toISOString(),
@@ -298,6 +301,43 @@ function buildNotes(lead: NormalizedLead): string {
 
 const ZOLATO_LEADS_URL = "https://zolato.ai/api/public/v1/leads";
 
+/**
+ * Turn our internal `source` token into the label Zolato shows on the lead.
+ *
+ * Everything used to arrive as the literal string "Website", which is true of
+ * every lead here and therefore tells you nothing: a seasonal-reminder signup,
+ * a price-estimator run and a contact form all looked identical in the CRM.
+ * Zolato merges leads by contact, so this label is often the only way to tell
+ * what someone actually did.
+ *
+ * Internal tokens are `magnet:<slug>`, `reminder:<slug>`, or a bare word like
+ * `contact`. Anything unrecognised is titleized rather than discarded, so a new
+ * capture point shows up with a readable name without needing a change here.
+ */
+function zolatoSource(source: string): string {
+  const [kind, ...rest] = source.split(":");
+  const slug = rest.join(":");
+  switch (kind) {
+    // The estimator predates the magnet collection and still identifies itself
+    // as a magnet. It is a tool, not a download, and reads better as its own
+    // source than as "Lead Magnet: Price Estimator".
+    case "magnet":
+      return slug === "price-estimator"
+        ? "Instant Estimator"
+        : `Lead Magnet: ${titleize(slug)}`;
+    case "reminder":
+      return `Seasonal Reminder: ${titleize(slug)}`;
+    case "contact":
+      return "Contact Form";
+    case "quote":
+      return "Quote Request";
+    case "form":
+      return "Website Form";
+    default:
+      return titleize(source) || "Website";
+  }
+}
+
 async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void> {
   const c = lead.contact;
   const a = lead.answers;
@@ -344,7 +384,7 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
     address: [c.address, c.city].filter(Boolean).join(", ") || undefined,
     service: svc ? titleize(svc) : a.service ? titleize(String(a.service)) : undefined,
     message: visitorMessage || undefined,
-    source: "Website",
+    source: zolatoSource(lead.source),
   };
 
   // Consent is collected by the disclosure shown next to every form's submit
