@@ -89,22 +89,27 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
-    // `astro build` and `astro dev` both default to node_modules/.vite, and a
-    // build rewriting it under a running dev server leaves that server 500ing
-    // on every route with "the file does not exist ... which is in the optimize
-    // deps directory".
+    // Every astro command defaults to node_modules/.vite. A running dev server
+    // pins each optimized dep by a content hash (".../deps_ssr/x.js?v=7ded5dfe"),
+    // so any OTHER command that re-runs the dep optimizer against that same
+    // directory rewrites those files under it, and the server then 500s on every
+    // route with "the file does not exist ... which is in the optimize deps
+    // directory".
     //
-    // Pointing the build at its own cache directory reduces the collision but
-    // does NOT eliminate it: something still touches node_modules/.vite after a
-    // build completes. optimizeDeps.exclude does not help either; the problem
-    // is the shared cache, not which modules get pre-bundled.
+    // An earlier version of this guarded only `build` and concluded the problem
+    // was unavoidable because "something still touches .vite after a build".
+    // That was the wrong read: the culprit is every command that ISN'T build and
+    // ISN'T dev -- `astro check` above all, which runs constantly from the editor
+    // and from `npm run validate`, and which fell through to the dev cache.
     //
-    // The reliable fix is operational: stop the dev server before building.
-    //   npx astro dev stop && npm run build && npm run dev
-    // If it does happen, `rm -rf node_modules/.vite` and restart dev.
-    cacheDir: process.argv.includes('build')
-      ? 'node_modules/.vite-build'
-      : 'node_modules/.vite',
+    // So the test is inverted: the dev server owns node_modules/.vite, and
+    // everything else shares a second directory. `dev stop`/`dev status` match
+    // too, but they never optimize anything, so that costs nothing.
+    //
+    // If it does happen anyway: `rm -rf node_modules/.vite` and restart dev.
+    cacheDir: process.argv.includes('dev')
+      ? 'node_modules/.vite'
+      : 'node_modules/.vite-build',
   },
 
   markdown: {
