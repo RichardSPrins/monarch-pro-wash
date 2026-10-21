@@ -8,9 +8,14 @@
  * outbound email, and a download the visitor gets in the same breath converts
  * better than one they have to go and find in an inbox.
  *
- * The capture is deliberately a single field. Every extra field on a magnet
- * form costs completions, and the CRM already gets the article they were
- * reading, so a name adds little.
+ * The capture asks for a name and an email, and nothing else.
+ *
+ * It was email-only at first, on the usual reasoning that every extra field
+ * costs completions. That was the wrong trade here. Monarch is one person who
+ * follows these leads up personally, so a name is worth more than a marginal
+ * conversion delta, and the CRM requires one anyway. The alternative, inventing
+ * a name from the email address, puts data in the CRM that looks typed by the
+ * customer but is not.
  *
  * Two kinds of offer, set by the magnet's `kind` field:
  *
@@ -71,6 +76,15 @@ const theme = magnet?.theme ?? "brand-secondary";
       )}
 
       <form class="magnet-form" data-magnet-form novalidate>
+        <label class="sr-only" for={`magnet-name-${magnet.slug}`}>Your name</label>
+        <input
+          id={`magnet-name-${magnet.slug}`}
+          type="text"
+          name="name"
+          required
+          autocomplete="given-name"
+          placeholder="Your name"
+        />
         <label class="sr-only" for={`magnet-email-${magnet.slug}`}>Email address</label>
         <input
           id={`magnet-email-${magnet.slug}`}
@@ -124,8 +138,14 @@ const theme = magnet?.theme ?? "brand-secondary";
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const nameInput = form.querySelector<HTMLInputElement>('input[name="name"]');
       const input = form.querySelector<HTMLInputElement>('input[name="email"]');
       const button = form.querySelector<HTMLButtonElement>("button");
+      if (!nameInput || !nameInput.value.trim()) {
+        fail("Please enter your name.");
+        nameInput?.focus();
+        return;
+      }
       if (!input || !input.value || !input.checkValidity()) {
         fail("Please enter a valid email address.");
         input?.focus();
@@ -139,6 +159,7 @@ const theme = magnet?.theme ?? "brand-secondary";
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
+            name: nameInput.value.trim(),
             email: input.value,
             // The source is what the CRM shows on the lead, and a seasonal
             // signup is a different intention from a download.
@@ -216,7 +237,7 @@ const theme = magnet?.theme ?? "brand-secondary";
 
   .magnet-form { display: flex; gap: 0.625rem; flex-wrap: wrap; }
   .magnet-form input {
-    flex: 1 1 15rem; min-width: 0; padding: 0.7rem 0.9rem;
+    flex: 1 1 11rem; min-width: 0; padding: 0.7rem 0.9rem;
     border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.22));
     border-radius: var(--radius-md, 0.5rem);
     background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit;

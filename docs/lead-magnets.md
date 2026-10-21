@@ -162,8 +162,9 @@ attach it to as many blog posts or pages as you like.
 
 ### Download vs. Reminder signup
 
-- **Download** — the normal case. The visitor enters an email and the file is
-  handed over **immediately**, in the same breath, rather than promised by email.
+- **Download** — the normal case. The visitor enters a name and an email and the
+  file is handed over **immediately**, in the same breath, rather than promised
+  by email.
   That converts better and does not depend on outbound mail working. The lead
   still reaches the CRM, tagged `magnet:<slug>`, source `Lead Magnet: <Title>`.
 - **Reminder signup** — a seasonal prompt with nothing to send back ("tell me when
