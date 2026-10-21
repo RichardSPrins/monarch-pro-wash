@@ -79,96 +79,29 @@ still leave service + area + property + timeline + a $ band.
 
 ---
 
-## Capture contract (`/api/lead`)
+## The plumbing lives in lead-capture.md
 
-One CRM-agnostic endpoint. Every magnet POSTs JSON; the route normalizes to:
+**[lead-capture.md](./lead-capture.md) is the system doc.** The `/api/lead`
+contract and normalized lead shape, the full tag taxonomy, the Zolato adapter
+and its field allowlist, the `source` mapping, the consent rule,
+merge-by-contact, 502-on-failure, local-dev setup, and the roadmap all live
+there and are deliberately not repeated here.
 
-```jsonc
-{
-  "receivedAt": "ISO-8601",
-  "source": "magnet:<slug>",
-  "magnet": "<slug>",
-  "tags": ["src:…", "svc:…", "area:…", "prop:…", "interest:…", "temp:…"],
-  "contact": { "name?", "email?", "phone?", "address?", "city?" },
-  "page": "/where/it/was/submitted",
-  "answers": { /* everything else the tool collected */ }
-}
-```
+An earlier version of this file kept its own copy of that material, and the copy
+went stale the day the CRM changed: it described Autopilot as wired for a day
+after Autopilot had been deleted. One home per fact.
 
-### Tag taxonomy (namespaced; mirrors the site's own slugs)
-- `src:` — magnet source: `src:seasonal-calendar`, `src:price-estimator`, …
-- `svc:` — service interest — **reuse the 18 service slugs** (`svc:roof-cleaning`, …).
-- `area:` — **reuse the town slugs** (`area:eagle`, `area:garden-city`, …).
-- `prop:` — `prop:residential | commercial | hoa | manufactured`.
-- `interest:` — recurring/seasonal programs: `interest:sprinkler-blowout`,
-  `interest:christmas-lights`, `interest:recurring-bin`, `interest:maintenance-plan`.
-- `stage:` — lifecycle: `stage:subscriber | lead | mql | quote-requested | customer | recurring`.
-- `temp:` — `temp:cold | warm | hot` (or a numeric lead-score field).
-- `consent:` — `consent:email | consent:sms`.
+**This doc owns the offers** — the magnet catalog, the CMS field reference, and
+placement strategy. That doc owns the pipe they go down.
 
-**Tags vs. custom fields:** tags = segmentation/automation triggers (low-cardinality,
-enumerable). Per-contact *values* (address, sqft/stories, surfaces, est_min/est_max,
-timeline, last_service_date, quiz_json, lead_score) go in **custom fields**.
+Two things worth repeating here, because they constrain how magnets are written:
 
-### Lifecycle
-`Subscriber → Lead → MQL/Engaged → Quote Requested (→ Opportunity) → Customer →
-Recurring/Reactivation`. Each tool **upserts the same contact** (by email/phone),
-accumulates tags, raises the score, and advances the stage.
-
----
-
-## CRM — Zolato, WIRED ✅
-
-`deliverLead()` in `src/pages/api/lead.ts` posts every lead to the Zolato public
-API: `POST https://zolato.ai/api/public/v1/leads`, `Authorization: Bearer <key>`.
-Autopilot was removed; this replaced it.
-
-**Accepted top-level fields** (established by probing the endpoint's own
-validation errors — anything else is rejected with a 422 naming the field):
-`name, phone, email, address, service, message, source, consent, custom_fields`.
-All of our routing detail therefore goes into `custom_fields` under
-human-readable labels, because Zolato prints those keys verbatim on the lead.
-
-**`source`** is the label shown on the lead in the CRM. It used to be the literal
-string `"Website"` for everything, which is true of every lead here and so told
-you nothing. `zolatoSource()` now maps the internal token:
-
-| internal | shown in Zolato |
-|---|---|
-| `magnet:<slug>` | `Lead Magnet: <Slug>` |
-| `magnet:price-estimator` | `Instant Estimator` |
-| `reminder:<slug>` | `Seasonal Reminder: <Slug>` |
-| `contact` | `Contact Form` |
-| `quote` | `Quote Request` |
-| `form` | `Website Form` |
-| anything else | titleized as-is |
-
-**Consent.** Zolato requires `consent.text` — "the exact wording the person
-agreed to" — whenever sms or email consent is asserted. Every form renders the
-disclosure from `src/content/copy/consent.ts` next to its submit control, and the
-adapter transmits that same constant. Neither side keeps its own copy, so the
-record cannot drift from what was displayed. **Never assert consent from a form
-that does not show it.**
-
-**Zolato merges leads by contact.** Three probes with different `source` values
-came back as one id with `status: "merged"`. So the same person filling two forms
-is one lead with both histories, not two records.
-
-**Failure is surfaced, not swallowed.** `/api/lead` used to answer `{"ok":true}`
-while every adapter failed, silently losing leads. It now returns **502** when
-nothing accepted the lead. A `201` carrying `status: "needs_review"` counts as a
-failure too, because it means Zolato could not identify a lead from the payload.
-A magnet still hands over its file on a 502 — the visitor kept their side of the
-exchange.
-
-**Limits:** 60 requests/minute, 1,000/day.
-
-**Secret:** `ZOLATO_API_KEY`, declared in the `astro:env` server schema. Treat it
-like a password. `.dev.vars` for dev; **`npx wrangler secret put ZOLATO_API_KEY`**
-for production — never in `wrangler.jsonc` `vars`, which is committed to git.
-
-> Chatbot / future channels: post the normalized shape to `/api/lead` with a
-> `source` of your choosing — it flows through the same adapter, no new CRM code.
+- **A tag should be derivable from a URL.** `svc:` reuses the service slugs and
+  `area:` reuses the town slugs, so a magnet dropped on a page already knows
+  most of its own tags without the author setting them.
+- **Lifecycle:** `Subscriber → Lead → MQL/Engaged → Quote Requested → Customer →
+  Recurring`. Zolato upserts by contact, so each capture accumulates onto one
+  record rather than creating a new one.
 
 ---
 

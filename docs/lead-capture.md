@@ -1,0 +1,317 @@
+# Lead Capture
+
+How a visitor becomes a lead: every capture surface on the site, the single
+endpoint they all share, what happens to a lead after it is captured, and what
+is deliberately not built yet.
+
+**Scope.** This is the *system* doc: the plumbing, the contract, and the rules.
+For the lead-magnet library, the CMS field reference and the magnet strategy,
+see [lead-magnets.md](./lead-magnets.md). That doc owns the offers; this one owns
+the pipe they go down.
+
+---
+
+## The model in one line
+
+```
+form / magnet / estimator  ->  submitForm()  ->  POST /api/lead
+                                                      |
+                                      normalize + tag + consent
+                                                      |
+                              +-----------------------+------------------+
+                              |                       |                  |
+                         Zolato CRM            email notification    console log
+                          (primary)              (secondary)          (always)
+```
+
+One endpoint, many front doors. Adding a capture point means POSTing the agreed
+shape to `/api/lead`; it never means writing new delivery code.
+
+---
+
+## Capture surfaces (what exists today)
+
+| Surface | Component | Collects | `source` token |
+|---|---|---|---|
+| Hero quote form | `forms/SplitHeroContactForm.astro` | name, phone, email, service | `contact` |
+| Service quizzes | `forms/QuizForm.astro` + `lib/siaQuizzes.ts` | guided answers + contact | `quote` |
+| Contact page | `forms/EmbeddedForm.astro` (Zolato embed, with fallback) | Zolato's own form | n/a, posts to Zolato directly |
+| Contact section | `sections/contact/ContactHoursMapForm.astro` | name, phone, email, message | `contact` |
+| Instant estimator | `pages/estimate.astro` | property details + contact | `magnet:price-estimator` |
+| Blog lead magnet | `blog/PostMagnet.astro` | email only | `magnet:<slug>` / `reminder:<slug>` |
+| Magnet section | `sections/magnets/MagnetOffer.astro` -> `PostMagnet` | email only | as above |
+| Legacy magnet CTA | `sections/magnets/MagnetCta.astro` | email (configurable) | `magnet:<slug>` |
+| Newsletter CTA | `sections/cta/CTANewsletter.astro` | email | `form` |
+
+**The contact page is the exception.** It embeds Zolato's own hosted form, which
+posts straight to Zolato and never touches `/api/lead`. The local fallback form
+renders only if the embed fails to load, and *that* one does use the endpoint.
+So a contact-page lead can arrive by either route depending on the embed.
+
+---
+
+## The contract: `POST /api/lead`
+
+Send JSON. Everything is optional except one means of contact.
+
+```jsonc
+{
+  "name": "...", "email": "...", "phone": "...",     // contact keys
+  "address": "...", "city": "...",                   //   "
+  "source": "magnet:seasonal-calendar",              // what they did
+  "magnet": "seasonal-calendar",                     // magnet slug, if any
+  "tags": "src:magnet,svc:roof-cleaning",            // string or array
+  "page": "/blog/black-streaks-on-roof",             // where from
+  "company_website": "",                             // HONEYPOT - must stay empty
+  "...anything else": "..."                          // lands in `answers`
+}
+```
+
+**Field handling.** The five contact keys are lifted out; `source`, `magnet`,
+`tags`, `page` and the honeypots are consumed as metadata; **every other key
+falls into `answers`** and is forwarded to the CRM as a labelled custom field.
+That is deliberate: a new quiz question needs no endpoint change.
+
+**Responses**
+
+| Status | Body | Means |
+|---|---|---|
+| 200 | `{ok:true}` | accepted by at least one destination |
+| 200 | `{ok:true}` | honeypot tripped - *silently discarded* |
+| 400 | `{ok:false,error:"invalid_json"}` | body was not JSON |
+| 422 | `{ok:false,error:"missing_contact"}` | no email and no phone |
+| 502 | `{ok:false,error:"delivery_failed"}` | nothing accepted it |
+
+The 502 matters. This endpoint used to answer `{ok:true}` while every adapter
+failed, so leads vanished while the UI said "thanks, we'll be in touch". Treat a
+502 as a real outage, not noise.
+
+> **Known wrinkle.** The handler returns 502 when `deliverLead()` *returns* false,
+> but its outer `catch` returns **200** with the comment "still 200 so the visitor
+> sees success". Both adapters swallow their own errors and return booleans, so
+> that catch is effectively unreachable today - but the two paths disagree about
+> what a failure should look like, and if an adapter ever throws past its own
+> try/catch the 502 contract silently breaks. Worth reconciling.
+
+---
+
+## Tags
+
+Namespaced, low-cardinality, and they mirror the site's own slugs so a tag is
+always derivable from a URL.
+
+| Namespace | Values | Set by |
+|---|---|---|
+| `src:` | `magnet`, `reminder`, `<magnet-slug>` | the capturing component |
+| `svc:` | the 18 service slugs | the page / quiz |
+| `area:` | the 13 town slugs | the page |
+| `prop:` | `residential`, `commercial`, `hoa`, `manufactured` | derived from a quiz answer |
+| `temp:` | `cold`, `warm`, `hot` | derived from timing/timeline wording |
+| `ad:` | `google`, `facebook` | derived from UTM + click ids |
+| `campaign:` | slugified `utm_campaign` | derived |
+| `interest:` | `maintenance-plan`, `sprinkler-blowout`, … | author-set |
+| `stage:` | `subscriber`, `lead`, `quote-requested`, `customer` | CRM-side, not set here |
+
+`deriveTags()` adds `prop:`, `temp:`, `ad:` and `campaign:` automatically, and
+only when the caller has not already set that namespace - an explicit tag always
+wins over a guess.
+
+**Tags vs. custom fields.** Tags are for segmentation and automation triggers, so
+they must be enumerable. Per-contact *values* (address, sq ft, stories, estimate
+range, timeline, quiz answers) are custom fields, not tags.
+
+---
+
+## Attribution
+
+`lib/utm.ts` captures `utm_*`, `gclid` and `fbclid` on first touch and stores
+them for the session. `submitForm()` merges them into **every** payload before
+posting, so attribution survives a visitor who lands on an ad, reads three
+articles, and converts on a fourth page. Explicit payload fields and
+`hiddenFields` both override them.
+
+---
+
+## Consent
+
+One constant, `CONSENT_TEXT` in [src/content/copy/consent.ts](../src/content/copy/consent.ts),
+is both **displayed** next to every submit control and **transmitted** to Zolato
+as `consent.text`. Neither side keeps its own copy, so the record cannot drift
+from what the visitor actually saw.
+
+Zolato requires `consent.text` whenever sms or email consent is asserted: "the
+exact wording the person agreed to". Email consent is only claimed when there is
+an address, sms only when there is a phone.
+
+> **Rule: never assert consent from a form that does not display the disclosure.**
+> If you add a capture point, it renders `CONSENT_TEXT` or it does not claim
+> consent. There is no third option.
+
+`CONSENT_VERSION` is dated. If the wording changes, bump it - previously
+captured consent was given to the old text, not the new one.
+
+---
+
+## Anti-spam
+
+- **Honeypot** - a hidden `company_website` field. Filled means a bot; the
+  endpoint answers `200 {ok:true}` and discards it, so the bot sees success and
+  moves on. Both `company_website` and `companyWebsite` are checked, because the
+  forms render one spelling and external callers posted the other, which left
+  the server-side trap dead for direct POSTs.
+- **Minimum viable contact** - no email and no phone is a 422.
+- **No rate limiting.** Deliberate for now, but it is the obvious next gap:
+  nothing stops a script posting valid leads in a loop. Zolato's own limits (60/min,
+  1,000/day) are the only ceiling, and hitting them would drop *real* leads too.
+
+---
+
+## Destinations
+
+Tried in order; a lead only needs **one** to succeed.
+
+**1. Console log — always, first, unconditional.**
+`console.info("[lead]", …)` runs before any adapter, so the full normalized lead
+is in `wrangler tail` / Cloudflare logs even if everything downstream is broken.
+This is the backstop that makes a 502 recoverable rather than fatal.
+
+**2. Zolato — primary.**
+`POST https://zolato.ai/api/public/v1/leads`, bearer auth.
+
+Accepted top-level fields, established by probing the endpoint's validation
+errors: `name, phone, email, address, service, message, source, consent,
+custom_fields`. Anything else is rejected with a 422 naming the field, which is
+why all routing detail goes into `custom_fields` under human-readable labels -
+Zolato prints those keys verbatim on the lead.
+
+Two behaviours worth knowing:
+
+- **It merges by contact.** Three posts with different `source` values came back
+  as one id with `status:"merged"`. The same person filling two forms is one
+  lead with both histories, not two records.
+- **It returns success for almost anything, including an empty body.** A broken
+  payload looks identical to a good one. A `201` carrying
+  `status:"needs_review"` means it could not identify a lead, so the adapter
+  treats that as a failure rather than letting it pass as delivered.
+
+**3. Email — secondary notification.**
+Cloudflare Email Sending via the `EMAIL` binding to `LEAD_NOTIFY_TO`, with
+Reply-To set to the lead's own address so a reply reaches the customer. This is
+a heads-up, not the system of record.
+
+### `source` -> what shows in the CRM
+
+`zolatoSource()` maps the internal token to the label on the lead. Everything
+used to arrive as the literal string `"Website"`, which is true of every lead
+here and therefore told you nothing.
+
+| internal | shown in Zolato |
+|---|---|
+| `magnet:price-estimator` | `Instant Estimator` |
+| `magnet:<slug>` | `Lead Magnet: <Slug>` |
+| `reminder:<slug>` | `Seasonal Reminder: <Slug>` |
+| `contact` | `Contact Form` |
+| `quote` | `Quote Request` |
+| `form` | `Website Form` |
+| anything else | titleized as-is |
+
+An unrecognised token is titleized rather than discarded, so a new capture point
+shows up readable without editing this function.
+
+---
+
+## Environments
+
+There is **no staging**. D1, R2 and the CRM are all production, in dev as well.
+
+| | Production | Local dev |
+|---|---|---|
+| Database | real D1 (`remote: true`) | **the same real D1** |
+| Media | real R2 (`remote: true`) | **the same real R2** |
+| Zolato | `wrangler secret` | `.dev.vars` (gitignored) |
+| Email | `EMAIL` binding | **not available** - `send_email` has no `remote: true` and is not simulated locally |
+
+So in dev, Zolato is the only working destination, and it is the *real* CRM.
+Because Zolato merges by contact, an untagged local test would fold itself into
+a real person's record with nothing afterwards to say which notes were which.
+
+**Dev traffic therefore self-identifies at both ends:**
+- `source` is prefixed `[DEV]`, which is what shows in the lead list you scan.
+- an `Environment: LOCAL DEV — test lead, safe to delete` custom field is written
+  onto the record itself.
+
+**Always test with a throwaway address, never your own.**
+
+### Enabling local capture
+
+```sh
+# .dev.vars (gitignored)
+ZOLATO_API_KEY=<key>
+```
+
+Restart dev. Without it, `deliverLead()` finds no destination and returns 502 -
+the visitor still gets their file, which is deliberate, but nothing reaches the
+CRM.
+
+### Secrets
+
+`ZOLATO_API_KEY` is a credential. `npx wrangler secret put ZOLATO_API_KEY` for
+production — **never** in `wrangler.jsonc` `vars`, which is committed to git.
+Cloudflare never returns a secret's value after it is written, so treat
+`.dev.vars` and your password manager as the only readable copies.
+
+---
+
+## Adding a new capture point
+
+1. Render `CONSENT_TEXT` next to the submit control. Not optional.
+2. Include the honeypot field, empty.
+3. POST to `/api/lead` with at least an email or phone.
+4. Set a meaningful `source`. Add a case to `zolatoSource()` only if the
+   titleized default reads badly.
+5. Pass `tags` for anything the page knows that the payload does not imply -
+   `svc:`, `area:`, `interest:`.
+6. Everything else can just be extra keys; they become labelled custom fields.
+7. Handle a non-2xx honestly. A magnet still hands over its file on a 502,
+   because the visitor kept their side of the exchange; a quote form should say
+   something went wrong.
+
+---
+
+## Planned, not built
+
+Roughly in the order they are worth doing.
+
+1. **Rate limiting** on `/api/lead`. The real gap. Per-IP, backed by KV or
+   Durable Objects.
+2. **Reconcile the 502 / 200 disagreement** in the POST handler (see above).
+3. **Seasonal reminder campaigns.** The `reminder:*` capture exists and is live;
+   the scheduled send is configured in Zolato, not here. Nothing to build in this
+   repo - the loop closes in the CRM.
+4. **Lead scoring** and `stage:` automation, once there is enough volume for the
+   thresholds to mean anything.
+5. **Placement engine.** An `offers` + `placements` collection mapping
+   trigger -> magnet -> where, so pop-ins (exit-intent, scroll depth, timed) are
+   CMS config rather than code. The magnets collection is the half of this that
+   already exists.
+6. **`/resources` hub** collecting every tool and download. The footer Resources
+   group already links the estimator.
+7. **Chatbot / other channels.** Post the normalized shape with its own `source`
+   and it flows through unchanged. No new CRM code.
+
+---
+
+## Gotchas
+
+- **`/api/lead` is `prerender = false`.** It is a server route; the site is
+  `output: 'server'` on a Worker.
+- **The contact page may not use this endpoint at all** - the Zolato embed posts
+  directly. Do not assume every contact lead appears in the `[lead]` logs.
+- **`PUBLIC_FORM_ADAPTER` defaults to `stub`**, which logs and delivers nothing.
+  Production sets it to `webhook` with `PUBLIC_FORM_ENDPOINT=/api/lead` in
+  `wrangler.jsonc`. A form that silently "succeeds" but never arrives is usually
+  this.
+- **Zolato merges by contact.** Testing repeatedly with one address builds a
+  single lead with many notes, not many leads.
+- **A magnet with no file renders nothing** when its kind is `download`. That is
+  intentional, not a bug.

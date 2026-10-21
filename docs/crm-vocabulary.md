@@ -1,5 +1,12 @@
 # CRM Vocabulary & Mapping — Autopilot (autopilotapp.io)
 
+> [!WARNING]
+> **SUPERSEDED — Autopilot is no longer the CRM.** The Autopilot adapter was
+> removed on 2026-10-19 and replaced by Zolato. Nothing in this file describes
+> the running system. It is kept only because parts of the vocabulary were
+> reused; see **[lead-capture.md](./lead-capture.md)** for what is actually wired.
+
+
 The reference for how website leads map into Autopilot, and the tag / source /
 field vocabulary the CRM should carry. Pairs with [lead-magnets.md](./lead-magnets.md)
 (the capture platform) and the API spec in [openapi.yaml](./openapi.yaml).

@@ -1,5 +1,12 @@
 # Autopilot Tags — Setup Reference
 
+> [!WARNING]
+> **SUPERSEDED — Autopilot is no longer the CRM.** The Autopilot adapter was
+> removed on 2026-10-19 and replaced by Zolato. Nothing in this file describes
+> the running system. It is kept only because parts of the vocabulary were
+> reused; see **[lead-capture.md](./lead-capture.md)** for what is actually wired.
+
+
 A standalone catalog of every **tag** to create in Autopilot (autopilotapp.io), split
 by the app's two separate vocabularies: **Client Tags** and **Job Tags**. This is the
 "what to put in the system" checklist. For *how* website leads map to these (derivation
