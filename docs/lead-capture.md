@@ -300,7 +300,7 @@ Roughly in the order they are worth doing.
 
 ---
 
-## Email marketing and the Zolato loop
+## Email marketing and the Zolato loop — PLANNED, NOT BUILT
 
 **The goal** (Richard, 2026-10-19): run as much as possible on Zolato, so that a
 magnet opt-in, the file that follows, a seasonal reminder, and any later nurture
