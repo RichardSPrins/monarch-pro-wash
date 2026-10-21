@@ -93,12 +93,21 @@ export function createLocalBusinessSchema(
     email: business.email,
     image: options?.image || `${site.url}${site.ogImage}`,
     logo: `${site.url}/logo.png`,
+    // Service-area business: Monarch works out of a home address, so the street
+    // is deliberately not published. Google supports this - a service-area
+    // business enters a real address for verification and hides it from
+    // display, with `areaServed` carrying the coverage instead (it is emitted
+    // below from the town list).
+    //
+    // Empty parts are OMITTED rather than sent as "". An empty streetAddress is
+    // a worse signal than an absent one: it asserts the field exists and is
+    // blank. Same for an absent postal code.
     address: {
       "@type": "PostalAddress",
-      streetAddress: business.address,
-      addressLocality: business.city,
-      addressRegion: business.state,
-      postalCode: business.zip,
+      ...(business.address ? { streetAddress: business.address } : {}),
+      ...(business.city ? { addressLocality: business.city } : {}),
+      ...(business.state ? { addressRegion: business.state } : {}),
+      ...(business.zip ? { postalCode: business.zip } : {}),
       addressCountry: "US",
     },
     sameAs: socialLinks.length > 0 ? socialLinks : undefined,

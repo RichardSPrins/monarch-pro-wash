@@ -28,9 +28,17 @@ const sorted = serviceAreas
   .sort((a, b) => a.data.order - b.data.order)
   .slice(0, data?.limit ?? serviceAreas.length);
 
-// Build Google Maps embed URL from business address
+// Build the Google Maps embed query from whatever location parts exist.
+//
+// Monarch is a service-area business working out of a home address, so
+// `business.address` is intentionally empty and the map is meant to show the
+// coverage area, not a pin on a house. Joining only the non-empty parts keeps
+// the query clean; interpolating the blank street left a leading ", " in it.
+// The z=10 on the search URL below is what keeps this city-level.
 const addressQuery = encodeURIComponent(
-  `${business.address}, ${business.city}, ${business.state} ${business.zip}`
+  [business.address, business.city, [business.state, business.zip].filter(Boolean).join(" ")]
+    .filter(Boolean)
+    .join(", ")
 );
 const mapEmbedUrl = `https://www.google.com/maps/embed/v1/place?key=AIzaSyD-placeholder&q=${addressQuery}`;
 
