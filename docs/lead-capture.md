@@ -285,9 +285,8 @@ Roughly in the order they are worth doing.
 1. **Rate limiting** on `/api/lead`. The real gap. Per-IP, backed by KV or
    Durable Objects.
 2. **Reconcile the 502 / 200 disagreement** in the POST handler (see above).
-3. **Seasonal reminder campaigns.** The `reminder:*` capture exists and is live;
-   the scheduled send is configured in Zolato, not here. Nothing to build in this
-   repo - the loop closes in the CRM.
+3. **Email marketing and the Zolato loop.** Capture is live; sending is not, and
+   it is blocked on DNS rather than on code. Own section below.
 4. **Lead scoring** and `stage:` automation, once there is enough volume for the
    thresholds to mean anything.
 5. **Placement engine.** An `offers` + `placements` collection mapping
@@ -298,6 +297,128 @@ Roughly in the order they are worth doing.
    group already links the estimator.
 7. **Chatbot / other channels.** Post the normalized shape with its own `source`
    and it flows through unchanged. No new CRM code.
+
+---
+
+## Email marketing and the Zolato loop
+
+**The goal** (Richard, 2026-10-19): run as much as possible on Zolato, so that a
+magnet opt-in, the file that follows, a seasonal reminder, and any later nurture
+all live in one system with the loop closed there rather than split across tools.
+
+Zolato's email-marketing and sending-domain features were described by their dev
+as shipping "next week" as of 2026-10-19, i.e. **expected late October 2026**.
+Unverified - treat the date as the vendor's, not a commitment.
+
+### What already works
+
+Capture. Both halves of it:
+
+- A magnet opt-in posts to `/api/lead` and arrives in Zolato as
+  `Lead Magnet: <Name>`, tagged `magnet:<slug>`.
+- A seasonal signup uses the `reminder` magnet kind, sends nothing, and arrives
+  as `Seasonal Reminder: <Name>`, tagged `reminder:<slug>`.
+
+Those tags are the segments any future campaign would target. Nothing about them
+needs to change when sending arrives.
+
+### The blocker: this domain cannot currently send from anywhere but Zoho
+
+Verified against live DNS on **2026-10-21**:
+
+```
+MX      mx.zoho.com / mx2 / mx3
+SPF     v=spf1 include:zohomail.com ~all
+DMARC   v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s
+```
+
+Read that carefully, because it is stricter than most setups and it is strict on
+purpose:
+
+- **SPF authorises Zoho and nothing else.**
+- **`p=reject`** means a failing message is *rejected outright*, not filed as
+  spam. There is no soft landing.
+- **`adkim=s` / `aspf=s`** are **strict** alignment. Relaxed alignment would let
+  a signature or envelope on `mail.monarchprowashidaho.com` count for the apex.
+  Strict does not. The signing domain must be the apex **exactly**.
+
+The usual way an ESP sends on your behalf - its own bounce domain, DKIM signed
+as a subdomain - **fails strict alignment and therefore gets rejected.** So
+pointing Zolato at `@monarchprowashidaho.com` without DNS work does not produce
+mail in spam; it produces mail that does not arrive at all.
+
+No sending subdomain exists yet either: `mail.`, `news.`, `email.` and `send.`
+have no TXT records and no DMARC overrides.
+
+**Two ways out, when the feature lands:**
+
+| | What it means | Cost |
+|---|---|---|
+| **A. Authorise Zolato on the apex** | Add their SPF include, publish their DKIM selector, and confirm they can sign with `d=` the apex and use an apex Return-Path. If they cannot, relax `adkim`/`aspf` to `r`. | Relaxing alignment weakens the anti-spoofing posture that was set deliberately. |
+| **B. Send marketing from a subdomain** | e.g. `news.monarchprowashidaho.com`, with its own SPF, DKIM and `_dmarc` record. Note `sp=reject` already applies reject to subdomains, so the subdomain needs correct records before anything is sent from it. | Keeps the apex locked down. Splits reputation, which is normal and arguably better: a bounced campaign cannot hurt transactional mail. |
+
+**B is the safer default** and the one most ESPs expect. A is only worth it if
+Zolato specifically requires apex sending.
+
+> **Do not enable Cloudflare Email Routing on the apex.** Zoho holds MX; adding
+> Cloudflare routing there would break inbound mail.
+
+### The second blocker: consent scope
+
+`CONSENT_TEXT` currently reads, in part:
+
+> "…may contact you by phone, text message, and email **about your request**…"
+
+That is **transactional** scope. It covers delivering a file someone asked for
+and replying about a quote. A newsletter, a seasonal promotion or a nurture
+sequence is **marketing**, which is arguably outside what the visitor agreed to.
+
+US marketing email does not require prior opt-in the way SMS does - CAN-SPAM
+needs accurate headers and a working unsubscribe, not consent. So this is not a
+blocker in law. It is a blocker in *honesty*, and in what the Zolato record will
+claim: if their campaign tool reads `consent.email = true` as "subscribed to
+marketing", the stored consent text will not support that reading.
+
+Also note **"Reply STOP to opt out" is an SMS mechanism.** Marketing email needs
+a one-click unsubscribe header and a visible link. Zolato will presumably supply
+both; confirm it rather than assume.
+
+**If marketing sending is turned on, the honest fix is a separate opt-in** - a
+distinct checkbox and a distinct consent string, versioned via `CONSENT_VERSION`
+- rather than stretching the existing one. Everyone captured before that change
+consented to the transactional wording and should be treated accordingly.
+
+### The decision this forces: how magnet files get delivered
+
+Today a magnet **hands the file over immediately** in the browser and never
+emails it. That was deliberate: there was no working outbound email, and a
+download someone receives in the same breath converts better than one they have
+to go and find.
+
+When Zolato email works there are three options, and they are not equivalent:
+
+1. **Keep immediate hand-off, add email as a second copy.** Recommended.
+   Conversion stays where it is, the visitor gets a durable copy, and email
+   failure degrades to exactly today's behaviour instead of losing the file.
+2. **Switch to email-only delivery.** Do not. It trades a working mechanism for
+   a dependency on deliverability, on a domain that currently cannot send.
+3. **Immediate hand-off only, as now.** Fine indefinitely. The email is a
+   nice-to-have, not a fix.
+
+### What actually changes in this repo
+
+Less than it sounds:
+
+- Option 1 above needs the magnet capture to tell Zolato *which file* to send -
+  a custom field carrying the magnet slug or file URL. The slug already goes
+  across as a tag, so this may need nothing at all.
+- A separate marketing opt-in would add a checkbox and a second consent constant.
+- Everything else - campaign design, scheduling, segments, unsubscribe - is
+  Zolato configuration, not code.
+
+The sequencing is: **DNS first, then consent, then any code.** Doing it in the
+other order produces campaigns that get rejected at the SMTP conversation and a
+consent record that does not match what was sent.
 
 ---
 
@@ -315,3 +436,7 @@ Roughly in the order they are worth doing.
   single lead with many notes, not many leads.
 - **A magnet with no file renders nothing** when its kind is `download`. That is
   intentional, not a bug.
+- **This domain cannot send marketing email yet.** SPF authorises Zoho only and
+  DMARC is `p=reject` with strict alignment, so an unauthorised sender is
+  rejected outright rather than junked. See the email-marketing section before
+  pointing any ESP at it.
