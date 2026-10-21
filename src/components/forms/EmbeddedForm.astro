@@ -92,31 +92,49 @@ const tel = business.phone ? business.phone.replace(/[^\d+]/g, "") : null;
   // Outcome-based check: did anything actually mount? A script can load and
   // still render nothing, so testing for script errors alone is not enough.
   //
-  // The observer deliberately stays connected for the life of the page. A slow
-  // provider can finish AFTER the timeout, and the first version of this
-  // revealed the fallback at that point and never took it back, so the page
-  // showed the working form and "our online form is not loading" at the same
-  // time. Showing the fallback is therefore reversible: if the embed arrives
-  // late, it is hidden again.
+  // SHADOW DOM. Zolato mounts with `host.attachShadow({mode:'open'})` and
+  // appends everything inside that shadow root. Three consequences, and the
+  // first version of this check fell into all three:
+  //
+  //   1. querySelectorAll does NOT pierce a shadow root, so the form's inputs
+  //      are invisible to a light-DOM query.
+  //   2. Shadow children do not count toward childElementCount, and their text
+  //      does not appear in textContent, so the mount looks empty.
+  //   3. attachShadow and appends inside the shadow root are not light-DOM
+  //      mutations, so a MutationObserver on the light tree never fires.
+  //
+  // The result was a fallback that showed on every single load, underneath a
+  // perfectly working form, telling every visitor the form was broken. So the
+  // check now looks inside the shadow root (it is open, so it is reachable),
+  // observes it for later changes, and polls until it appears, because nothing
+  // in the light DOM ever announces that it did.
   document.querySelectorAll<HTMLElement>("[data-embed-root]").forEach((root) => {
     const fallback = root.querySelector<HTMLElement>("[data-embed-fallback]");
     if (!fallback) return;
 
     const timeout = Number(root.dataset.timeout ?? 10000);
+    const CONTROLS = "form, iframe, input, select, textarea, button";
+
+    const mount = () => root.querySelector<HTMLElement>(".embed-mount");
 
     /**
-     * Look for rendered form content anywhere under the root, rather than
-     * holding a reference to the mount node. Some providers replace that node
-     * outright, which would leave a stale reference that never reports content.
-     * The fallback's own markup is excluded so it cannot satisfy its own check.
+     * Look for real form controls, in the light DOM and inside an open shadow
+     * root. Controls specifically, not "any content": the provider appends a
+     * <style> and an empty wrapper immediately and only fills it after a
+     * network round trip, so presence of children proves nothing. On its own
+     * error path it renders a bare link, which correctly does not count.
      */
     const rendered = () => {
-      const candidates = root.querySelectorAll("form, iframe, input, select, textarea, button");
-      for (const el of candidates) {
+      for (const el of root.querySelectorAll(CONTROLS)) {
         if (!fallback.contains(el)) return true;
       }
-      const mount = root.querySelector<HTMLElement>(".embed-mount");
-      return !!mount && (mount.childElementCount > 0 || mount.textContent!.trim().length > 0);
+      const sr = mount()?.shadowRoot;
+      return !!sr && !!sr.querySelector(CONTROLS);
+    };
+
+    const hide = () => {
+      fallback.hidden = true;
+      root.removeAttribute("data-embed-failed");
     };
 
     const sync = () => {
@@ -125,14 +143,31 @@ const tel = business.phone ? business.phone.replace(/[^\d+]/g, "") : null;
       root.toggleAttribute("data-embed-failed", !ok);
     };
 
-    const observer = new MutationObserver(() => {
-      // Only ever hide early; the timeout decides when to show.
-      if (rendered()) {
-        fallback.hidden = true;
-        root.removeAttribute("data-embed-failed");
-      }
-    });
-    observer.observe(root, { childList: true, subtree: true });
+    // Only ever hide early; the timeout decides when to show. Showing stays
+    // reversible, so a provider that finishes late still takes the fallback back.
+    const onChange = () => { if (rendered()) hide(); };
+
+    new MutationObserver(onChange).observe(root, { childList: true, subtree: true });
+
+    let shadowObserved = false;
+    const watchShadow = () => {
+      const sr = mount()?.shadowRoot;
+      if (!sr || shadowObserved) return;
+      shadowObserved = true;
+      new MutationObserver(onChange).observe(sr, { childList: true, subtree: true });
+    };
+
+    // The shadow root's arrival is not observable from the light DOM, so poll
+    // for it. Stops as soon as the form is up, and gives up well after the
+    // decision point so it cannot run for the life of the page.
+    const STEP = 250;
+    let waited = 0;
+    const poll = window.setInterval(() => {
+      waited += STEP;
+      watchShadow();
+      if (rendered()) { hide(); window.clearInterval(poll); }
+      else if (waited >= Math.max(timeout, 10000) + 20000) window.clearInterval(poll);
+    }, STEP);
 
     window.setTimeout(sync, timeout);
   });

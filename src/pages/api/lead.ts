@@ -338,6 +338,42 @@ function zolatoSource(source: string): string {
   }
 }
 
+/**
+ * Zolato requires `name` on EVERY lead, unconditionally. Verified by probing:
+ * a payload carrying only an email comes back 422 {"name":"is required"}.
+ *
+ * Magnet captures are deliberately a single field, because every extra field
+ * on a magnet form costs completions, so they have no name to send. That
+ * mismatch silently rejected every magnet lead: the endpoint answered 502 while
+ * the visitor still received their download, so nothing on the page looked
+ * wrong and the lead simply never arrived.
+ *
+ * So derive one rather than dropping the lead. The local part of the address is
+ * real information the visitor gave us, and it is what a person would write on
+ * the record anyway. Digits and separators come out, the rest is title-cased:
+ * `richard.prins+file@x.com` becomes "Richard Prins File".
+ *
+ * Falling back to the phone, then to a plain label, means a lead can never be
+ * lost to a missing name again regardless of which fields a form collects.
+ */
+function deriveName(c: NormalizedLead["contact"]): { name: string; derived: boolean } {
+  const given = c.name?.trim();
+  if (given) return { name: given, derived: false };
+
+  const local = (c.email ?? "").split("@")[0] ?? "";
+  const cleaned = local.replace(/[._+-]+/g, " ").replace(/\d+/g, " ").trim();
+  if (cleaned) {
+    const name = cleaned
+      .split(/\s+/)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+    return { name, derived: true };
+  }
+
+  if (c.phone?.trim()) return { name: c.phone.trim(), derived: true };
+  return { name: "Website lead", derived: true };
+}
+
 async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void> {
   const c = lead.contact;
   const a = lead.answers;
@@ -383,8 +419,13 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
 
   const visitorMessage = [a.message, a.notes].filter(Boolean).join("\n\n");
 
+  const { name, derived } = deriveName(c);
+  // Say so when the name was inferred, otherwise "Richardsprins" looks like
+  // something the visitor typed.
+  if (derived) put("Name", "inferred from the email address, not supplied");
+
   const payload: Record<string, unknown> = {
-    name: c.name,
+    name,
     phone: c.phone,
     email: c.email,
     address: [c.address, c.city].filter(Boolean).join(", ") || undefined,
