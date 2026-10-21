@@ -16,12 +16,12 @@ These are educational handouts a homeowner keeps. They are not brochures. The
 business case is that genuine usefulness earns the email address, so if a page
 would be useless to someone who never hires anyone, it is wrong.
 
-## Hard accuracy constraints — these are not style preferences
+## Hard accuracy constraints (not style preferences)
 
 Getting any of these wrong makes the asset unusable, so check your copy against
 this list before you render anything.
 
-- **Services you may reference — these eight and no others:** pressure washing,
+- **Services you may reference, these eight and no others:** pressure washing,
   soft washing, roof cleaning, gutter cleaning, window cleaning, concrete
   sealing and staining, post-construction cleanup, graffiti removal.
   Do **not** mention sprinkler blowouts, holiday or Christmas lights, bin
@@ -60,11 +60,11 @@ test is "a working tradesperson wrote this", not "an agency wrote this".
 
 | | |
 |---|---|
-| Primary / accent | `#e85c2b` orange — headings, rules, checkmarks, the CTA |
-| Secondary | `#2fa8b5` teal — supporting fills, table header bands |
-| Dark base | `#0e2a3f` navy — cover panels, footers |
+| Primary / accent | `#e85c2b` orange: headings, rules, checkmarks, the CTA |
+| Secondary | `#2fa8b5` teal: supporting fills, table header bands |
+| Dark base | `#0e2a3f` navy: cover panels, footers |
 | Deep navy | `#0a1f2e` |
-| Light surface | `#f5f8f9` — the page background |
+| Light surface | `#f5f8f9`: the page background |
 | Ink on light | `#22323f` slate, for body text |
 | Heading font | **Oswald** (condensed, uppercase-friendly) |
 | Body font | **Inter** |
@@ -87,7 +87,7 @@ substitute. **Never invent a logo.**
 
 ## Build these three first, in this order
 
-### 1. Surface Safety Cheat Sheet — one page
+### 1. Surface Safety Cheat Sheet (one page)
 *The highest-value asset. Build it first.*
 
 A single table. Columns: **Surface · Right method · Do not · Why**. Rows:
@@ -107,7 +107,7 @@ Title: **Pressure Wash or Soft Wash? A Surface Safety Cheat Sheet**
 Standfirst: one line, along the lines of "Before you point a pressure washer at
 it, check this first."
 
-### 2. Before You Hire an Exterior Cleaner — one page, two columns
+### 2. Before You Hire an Exterior Cleaner (one page, two columns)
 Left column **7 questions to ask**, right column **5 red flags**.
 
 Questions: Are you insured, and can you show proof? · Do you soft wash roofs and
@@ -122,7 +122,7 @@ question · no written quote, only a vague number · a bid far below everyone el
 
 Give each question one short italic line underneath saying why it matters.
 
-### 3. Quote-Ready Checklist — one page
+### 3. Quote-Ready Checklist (one page)
 **Eight things to note before you call**, as a printable checklist with tick
 boxes: surfaces and rough dimensions · number of stories · access, gates and
 obstructions · nearest water spigot · slope and drainage · problem spots worth
