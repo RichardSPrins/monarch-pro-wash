@@ -367,6 +367,12 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
   }
   put("Submitted from", lead.page);
   put("Lead source", lead.source);
+  // Local dev shares the production CRM, same as it shares the production
+  // database. Zolato merges by contact, so an untagged test would fold itself
+  // into a real person's record and there would be no way to tell afterwards
+  // which notes were real. Mark it at both ends: here for the record, and on
+  // `source` below for the lead list, which is what you actually scan.
+  if (import.meta.env.DEV) put("Environment", "LOCAL DEV — test lead, safe to delete");
 
   // Remaining quiz answers, so a service-specific questionnaire is not lost.
   const known = new Set([
@@ -384,7 +390,9 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
     address: [c.address, c.city].filter(Boolean).join(", ") || undefined,
     service: svc ? titleize(svc) : a.service ? titleize(String(a.service)) : undefined,
     message: visitorMessage || undefined,
-    source: zolatoSource(lead.source),
+    source: import.meta.env.DEV
+      ? `[DEV] ${zolatoSource(lead.source)}`
+      : zolatoSource(lead.source),
   };
 
   // Consent is collected by the disclosure shown next to every form's submit
