@@ -18,7 +18,7 @@ const slug = Astro.params.slug ?? "index";
 // Prefixed pages live under dedicated nested routes, never at the top level:
 //   "svc-"  → /services/{slug}          (src/pages/services/[slug].astro)
 //   "sia-"  → /{area}/{service}          (src/pages/[area]/[service].astro)
-if (slug.startsWith("svc-") || slug.startsWith("sia-")) {
+if (slug.startsWith("svc-") || slug.startsWith("sia-") || slug.startsWith("guide-")) {
   return Astro.rewrite("/404");
 }
 

@@ -28,3 +28,41 @@ const umamiSrc = umami?.src?.trim();
     <script is:inline defer src={umamiSrc} data-website-id={umamiId} />
   )
 }
+
+{/*
+  Download tracking.
+
+  A guide is served from /_emdash/api/media/file/<id>.pdf, which is a file
+  fetch on our own origin: no page view, no navigation, nothing Umami would
+  record on its own. So the guides on /resources were completely invisible,
+  and "are the ungated downloads working" was unanswerable either way.
+
+  The file name is a ULID, so it is useless as a label. The link TEXT is the
+  guide's actual title, which is what makes the number readable in Umami.
+
+  Capture phase, because a handler further down could stop propagation; and
+  the event is fired before the browser leaves, which is reliable here because
+  these links download rather than navigate.
+
+  Kept to two properties: Umami's quota counts each stored property as an
+  event, and guide + source page answers the question on its own.
+*/}
+{
+  umamiId && umamiSrc && (
+    <script is:inline>
+      {`
+      document.addEventListener("click", function (e) {
+        var el = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+        if (!el) return;
+        var href = el.getAttribute("href") || "";
+        if (!/\.pdf(\?|$)|\/_emdash\/api\/media\/file\//.test(href)) return;
+        var label = (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80);
+        try {
+          window.umami && window.umami.track &&
+            window.umami.track("download", { guide: label || href, from: location.pathname });
+        } catch (err) { /* analytics must never break a download */ }
+      }, true);
+      `}
+    </script>
+  )
+}

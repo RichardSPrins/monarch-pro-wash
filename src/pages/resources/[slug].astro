@@ -1,0 +1,45 @@
+---
+/**
+ * A free guide, at /resources/<name>.
+ *
+ * The page is stored with the flat slug `guide-<name>` rather than
+ * `resources/<name>`: the content lookup does not resolve a slug containing a
+ * slash, so the row exists and getPage still returns null. The same prefixing
+ * is already the convention here for `svc-` and `sia-` pages, and
+ * [...slug].astro excludes all three prefixes, so a guide is reachable at this
+ * URL only and never at /guide-<name> as well.
+ */
+import MarketingLayout from "@/layouts/MarketingLayout.astro";
+import PageRenderer from "@/components/PageRenderer.astro";
+import { getPage } from "@/lib/content";
+import { getSeoMeta } from "emdash/seo";
+import { deriveDescription } from "@/lib/seoText";
+import { faqsForSections } from "@/lib/faqSchema";
+import { createFAQSchema } from "@/lib/schema";
+import siteConfig from "@/config/site.config";
+
+const page = await getPage(`guide-${Astro.params.slug!}`);
+if (!page) return Astro.rewrite("/404");
+
+const meta = getSeoMeta(page as any, {
+  siteUrl: Astro.site?.href,
+  path: Astro.url.pathname,
+  defaultOgImage: siteConfig.ogImage ? new URL(siteConfig.ogImage, Astro.site).toString() : undefined,
+});
+
+const pageSchemas = [];
+const rendered = await faqsForSections(page.data.sections);
+if (rendered) pageSchemas.push(createFAQSchema(rendered));
+---
+
+<MarketingLayout
+  page={page}
+  title={meta.title || page.data.title}
+  description={meta.description ?? deriveDescription(page.data.sections) ?? undefined}
+  noindex={!!meta.robots}
+  image={meta.ogImage ?? undefined}
+  canonical={meta.canonical ?? undefined}
+  schemas={pageSchemas}
+>
+  <PageRenderer config={page.data} />
+</MarketingLayout>
