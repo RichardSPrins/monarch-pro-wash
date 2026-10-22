@@ -57,7 +57,7 @@ const PAGES = [
     title: "Resources",
     sections: [
       hero("Resources", "Free Tools and Guides",
-        "Everything we know about keeping a Boise exterior clean, free and with nothing to sign up for."),
+        "Everything we know about keeping a Boise exterior clean, free to use."),
       prose(html("resources.html")),
       cta("Know what you need? Let's get you a price.",
         "A clear quote in writing, and the owner doing the work. New customers get 10% off their first service."),

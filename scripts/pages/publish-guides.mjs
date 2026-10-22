@@ -15,11 +15,16 @@
  * [...slug].astro excludes it, the same way `svc-` and `sia-` pages already
  * work here. So the page lives at /resources/<name> and nowhere else.
  *
- * NO EMAIL CAPTURE HERE, deliberately. Outbound email cannot send yet: SPF
- * authorises Zoho only and DMARC is p=reject with strict alignment, so "we will
- * email you more" would be a promise with no mechanism behind it. The capture
- * stays in the blog articles, where the magnet form posts to a CRM that does
- * work. Revisit once the sending domain is sorted (see docs/lead-capture.md).
+ * THE GUIDES ARE GATED. An earlier version of this file left them open on the
+ * grounds that outbound email cannot send yet. That conflated two different
+ * things. The magnet form never sends email: it captures an address and hands
+ * the file over IMMEDIATELY in the browser, which is exactly why it was built
+ * that way. So gating costs nothing in deliverability and the lead is the
+ * point.
+ *
+ * What outbound email does still block is any promise to send something LATER,
+ * a seasonal reminder or "we will email you the next guide". Those wait for the
+ * sending domain (see docs/lead-capture.md), and nothing here promises them.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -42,21 +47,21 @@ const GUIDES = [
     slug: "guide-surface-safety-cheat-sheet",
     title: "Surface Safety Cheat Sheet",
     sub: "Which surfaces take pressure, which need a soft wash, and what happens when you get it the wrong way round.",
-    file: "/_emdash/api/media/file/01M5G2A44K5783X63KG41HM1D1.pdf",
+    magnet: "surface-safety-cheat-sheet",
     body: "surface-safety-cheat-sheet.html",
   },
   {
     slug: "guide-before-you-hire",
     title: "Before You Hire an Exterior Cleaner",
     sub: "Seven questions worth asking any company, and five signs you should keep looking.",
-    file: "/_emdash/api/media/file/01M5G2B9VK7J81TBSFHKY840MA.pdf",
+    magnet: "before-you-hire-exterior-cleaner",
     body: "before-you-hire.html",
   },
   {
     slug: "guide-quote-ready-checklist",
     title: "Quote-Ready Checklist",
     sub: "Eight things to note before you call, so the number you get back is faster and more accurate.",
-    file: "/_emdash/api/media/file/01M5G28FTEGYJEGJN2YH15RACQ.pdf",
+    magnet: "quote-ready-checklist",
     body: "quote-ready-checklist.html",
   },
 ];
@@ -66,18 +71,10 @@ for (const g of GUIDES) {
   const sections = JSON.stringify([
     { type: "hero:minimal", theme: "default",
       data: { eyebrow: { text: "Free guide", variant: "primary" }, heading: g.title, subheading: g.sub } },
-    // Download first. Someone who arrived to get the file should not have to
-    // read an essay to find it.
-    { type: "cta:statement", theme: "brand-secondary",
-      data: {
-        eyebrow: { text: "Free, no email required", variant: "primary" },
-        heading: "Get the PDF",
-        subheading: "One page. Print it, keep it, send it to a neighbour.",
-        ctas: [
-          { label: `Download ${g.title}`, href: g.file, variant: "primary" },
-          { label: "Browse all resources", href: "/resources", variant: "secondary" },
-        ],
-      } },
+    // The capture, first. Someone who arrived for the file should not have to
+    // read an essay to find it. The form hands the PDF over in the same breath
+    // rather than promising to email it, so the exchange completes on the page.
+    { type: "magnet:offer", theme: "alt", data: { magnet: g.magnet } },
     { type: "content:rich-text", theme: "alt",
       data: { body: readFileSync(join(HERE, "guides", g.body), "utf8"), width: "wide", align: "left" } },
     { type: "cta:statement", theme: "inverse",
