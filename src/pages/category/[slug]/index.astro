@@ -1,0 +1,25 @@
+---
+// Category archive, page one.
+//
+// Lives at /category/<slug> rather than under /blog because EmDash's Categories
+// sidebar widget hardcodes that path. Matching it means the widget's links work
+// natively instead of needing a redirect layer kept in step by hand.
+import BlogLayout from "@/layouts/BlogLayout.astro";
+import BlogListing from "@/components/blog/BlogListing.astro";
+import { getPage, getCategories } from "@/lib/blog";
+
+const raw = decodeURIComponent(Astro.params.slug ?? "").toLowerCase();
+const categories = await getCategories();
+const term = categories.find((c) => c.slug === raw);
+if (!term) return Astro.rewrite("/404");
+
+const { posts, hasMore, isEmpty } = await getPage({ page: 1, category: term.slug });
+if (isEmpty) return Astro.rewrite("/404");
+
+const title = `${term.label} articles`;
+const description = `Exterior cleaning articles filed under ${term.label}, for Boise and the Treasure Valley.`;
+---
+<BlogLayout page={{ id: `blog-cat-${term.slug}`, data: { title } }} title={title} description={description} includeLocalBusinessSchema={false}>
+  <BlogListing title={title} intro={description} posts={posts} page={1} hasMore={hasMore}
+    categories={categories} activeCategory={term.slug} />
+</BlogLayout>

@@ -1,10 +1,15 @@
 ---
 /**
- * The listing shell shared by /blog, /blog/page/N, /blog/category/X and
- * /blog/category/X/page/N, so the four routes cannot drift apart.
+ * The listing shell shared by /blog, /blog/page/N, /category/X and
+ * /category/X/page/N, so the four routes cannot drift apart.
+ *
+ * Category archives live at /category/<slug>, not under /blog, because that is
+ * the URL EmDash's own Categories sidebar widget links to and it is hardcoded.
+ * Matching it means the widget works natively, with no redirect layer to keep
+ * in step.
  */
 import PostGrid from "@/components/blog/PostGrid.astro";
-import type { PostCard } from "@/lib/blog";
+import type { PostCard, CategoryTerm } from "@/lib/blog";
 
 interface Props {
   title: string;
@@ -13,12 +18,13 @@ interface Props {
   lead?: PostCard | null;
   page: number;
   hasMore: boolean;
-  categories?: string[];
+  categories?: CategoryTerm[];
+  /** Term slug of the active archive, if any. */
   activeCategory?: string;
 }
 
 const { title, intro, posts, lead = null, page, hasMore, categories = [], activeCategory } = Astro.props;
-const base = activeCategory ? `/blog/category/${encodeURIComponent(activeCategory.toLowerCase())}` : "/blog";
+const base = activeCategory ? `/category/${encodeURIComponent(activeCategory)}` : "/blog";
 ---
 
 <div class="blog-index">
@@ -32,7 +38,7 @@ const base = activeCategory ? `/blog/category/${encodeURIComponent(activeCategor
     <nav class="cats" aria-label="Filter by topic">
       <a href="/blog" class={!activeCategory ? "on" : ""}>All</a>
       {categories.map((c) => (
-        <a href={`/blog/category/${encodeURIComponent(c.toLowerCase())}`} class={activeCategory === c ? "on" : ""}>{c}</a>
+        <a href={`/category/${encodeURIComponent(c.slug)}`} class={activeCategory === c.slug ? "on" : ""}>{c.label}</a>
       ))}
     </nav>
   )}

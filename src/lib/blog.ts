@@ -15,7 +15,7 @@
  * offers Previous/Next plus the current page rather than a 1..N page list.
  * Rendering the full list would cost a COUNT on every request to save a click.
  */
-import { getEmDashCollection } from "emdash";
+import { getEmDashCollection, getTaxonomyTerms } from "emdash";
 
 /** One lead card plus two rows of three on page one. */
 export const POSTS_PER_PAGE = 7;
@@ -30,9 +30,23 @@ export interface PostCard {
   date: Date;
   cover?: string;
   coverAlt?: string;
+  /** Display label of the post's first category term, e.g. "How-To". */
   category?: string;
+  /** URL slug of that term, e.g. "how-to". Archives are keyed on this. */
+  categorySlug?: string;
   author?: string;
   featured?: boolean;
+}
+
+/** A category as the chips and the sidebar widget need it. */
+export interface CategoryTerm {
+  slug: string;
+  label: string;
+}
+
+function firstTerm(d: any): { slug: string; label: string } | undefined {
+  const t = d?.terms?.category;
+  return Array.isArray(t) && t.length ? { slug: t[0].slug, label: t[0].label } : undefined;
 }
 
 function toCard(e: any): PostCard {
@@ -44,7 +58,11 @@ function toCard(e: any): PostCard {
     date: new Date(d.date ?? 0),
     cover: d.cover ?? undefined,
     coverAlt: d.cover_alt ?? undefined,
-    category: d.topic ?? undefined,
+    // Terms are folded into the content query by the loader and land on
+    // `data.terms`, keyed by taxonomy name. A post has one category in
+    // practice; take the first rather than pretending otherwise.
+    category: firstTerm(d)?.label,
+    categorySlug: firstTerm(d)?.slug,
     author: d.author ?? "Richard Prins",
     featured: Boolean(d.featured),
   };
@@ -63,7 +81,7 @@ async function query(filter: Record<string, unknown>) {
 
 export interface PageOptions {
   page: number;
-  /** Exact-match category filter, applied in the database. */
+  /** Category TERM SLUG, filtered in the database via a taxonomy JOIN. */
   category?: string;
 }
 
@@ -78,11 +96,13 @@ export async function getPage({ page, category }: PageOptions) {
   const { entries, hasMore, cacheHint } = await query({
     limit: POSTS_PER_PAGE,
     offset: (page - 1) * POSTS_PER_PAGE,
-    // Stored as `topic`, not `category`: the services collection already has a
-    // `category` field of type reference, and the where-builder resolves field
-    // metadata by slug, so filtering posts on `category` silently matched zero
-    // rows. Renaming the posts field sidesteps the collision.
-    ...(category ? { where: { topic: category } } : {}),
+    // `category` here is the TAXONOMY, not a column. The loader detects
+    // taxonomy names and filters via JOIN, on a different path from column
+    // filters, so this does not hit the collision that once forced the posts
+    // field to be renamed `topic`: the where-builder resolves FIELD metadata by
+    // slug, and `services.category` is a reference field, so a column filter
+    // named `category` inherited the wrong type and matched zero rows.
+    ...(category ? { where: { category } } : {}),
   });
 
   const cards = (entries ?? []).map(toCard);
@@ -100,22 +120,19 @@ export async function getPage({ page, category }: PageOptions) {
 }
 
 /**
- * The category chips.
+ * The category chips, straight from the taxonomy.
  *
- * There is no DISTINCT in the loader API, so this reads a bounded page of rows
- * and reduces. It is capped rather than unbounded on purpose: if the archive
- * ever outgrows the cap, the chip list is the thing that degrades, not the
- * listing itself. Promote `category` to a real EmDash taxonomy if that day
- * comes, which would give a proper term list and term-filtered queries.
+ * This used to read a bounded page of posts and reduce distinct `topic`
+ * strings, with a note to promote it to a real taxonomy one day. That day came:
+ * the terms are now first-class, so the list is complete regardless of how many
+ * posts exist, the CMS sidebar widget reads the same source, and an editor
+ * assigns categories through the normal EmDash UI instead of retyping a string.
  */
-export async function getCategories(): Promise<string[]> {
-  const { entries } = await query({ limit: 200 });
-  const seen = new Set<string>();
-  for (const e of entries ?? []) {
-    const c = (e.data as any)?.topic;
-    if (c) seen.add(c);
-  }
-  return [...seen].sort();
+export async function getCategories(): Promise<CategoryTerm[]> {
+  const terms = await getTaxonomyTerms("category");
+  return terms
+    .map((t: any) => ({ slug: String(t.slug), label: String(t.label) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /** Most recent posts for the "Recent Articles" strips. Also a bounded query. */
@@ -130,6 +147,8 @@ export async function recentPosts(limit = 3, excludeSlug?: string) {
 /**
  * Related posts for a single article: same category first, then recent.
  * Two bounded queries rather than one unbounded fetch-and-filter.
+ *
+ * `category` is a term SLUG, matching what getPage expects.
  */
 export async function relatedPosts(slug: string, category?: string, limit = 3) {
   const picked: PostCard[] = [];
@@ -142,7 +161,7 @@ export async function relatedPosts(slug: string, category?: string, limit = 3) {
   };
 
   if (category) {
-    const { entries } = await query({ limit: limit + 1, where: { topic: category } });
+    const { entries } = await query({ limit: limit + 1, where: { category } });
     take((entries ?? []).map(toCard));
   }
   if (picked.length < limit) {

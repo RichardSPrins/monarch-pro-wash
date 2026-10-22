@@ -1,0 +1,26 @@
+---
+// Category archive, pages two and up.
+import BlogLayout from "@/layouts/BlogLayout.astro";
+import BlogListing from "@/components/blog/BlogListing.astro";
+import { getPage, getCategories } from "@/lib/blog";
+
+const raw = decodeURIComponent(Astro.params.slug ?? "").toLowerCase();
+const n = Number(Astro.params.page);
+if (!Number.isInteger(n) || n < 1) return Astro.rewrite("/404");
+
+const categories = await getCategories();
+const term = categories.find((c) => c.slug === raw);
+if (!term) return Astro.rewrite("/404");
+// Page one has its own canonical URL; never serve it twice.
+if (n === 1) return Astro.redirect(`/category/${encodeURIComponent(term.slug)}`, 301);
+
+const { posts, hasMore, isEmpty } = await getPage({ page: n, category: term.slug });
+if (isEmpty) return Astro.rewrite("/404");
+
+const title = `${term.label} articles`;
+---
+<BlogLayout page={{ id: `blog-cat-${term.slug}-${n}`, data: { title } }} title={`${title}, page ${n}`}
+  description={`Exterior cleaning articles filed under ${term.label}.`} includeLocalBusinessSchema={false}>
+  <BlogListing title={title} posts={posts} page={n} hasMore={hasMore}
+    categories={categories} activeCategory={term.slug} />
+</BlogLayout>
