@@ -21,6 +21,7 @@ const cfg = {
   meta: siteConfig.marketing.metaPixelId?.trim() || "",
   googleAds: siteConfig.marketing.googleAdsId?.trim() || "",
   tiktok: siteConfig.marketing.tiktokPixelId?.trim() || "",
+  clarity: siteConfig.marketing.clarityProjectId?.trim() || "",
 };
 const hasGatedScripts = Object.values(cfg).some(Boolean);
 ---
@@ -38,8 +39,9 @@ const hasGatedScripts = Object.values(cfg).some(Boolean);
     >
       <div class="cookie-consent-inner surface-base">
         <p class="cookie-consent-text">
-          We use cookies for analytics and advertising to improve your experience.
-          See our <a href="/cookie-policy">Cookie Policy</a>.
+          We use cookies to measure how this site is used, to record how pages are
+          used so we can improve them, and for advertising. Decline and none of
+          that loads. See our <a href="/privacy">Privacy Policy</a>.
         </p>
         <div class="cookie-consent-actions">
           <button type="button" data-consent="deny" class="cc-btn cc-btn-ghost">
@@ -87,6 +89,13 @@ const hasGatedScripts = Object.values(cfg).some(Boolean);
             if (cfg.tiktok) {
               !function (w, d, t) { w.TiktokAnalyticsObject = t; var ttq = w[t] = w[t] || []; ttq.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie"]; ttq.setAndDefer = function (t, e) { t[e] = function () { t.push([e].concat(Array.prototype.slice.call(arguments, 0))) } }; for (var i = 0; i < ttq.methods.length; i++) ttq.setAndDefer(ttq, ttq.methods[i]); ttq.load = function (e, n) { var r = "https://analytics.tiktok.com/i18n/pixel/events.js"; ttq._i = ttq._i || {}; ttq._i[e] = []; ttq._i[e]._u = r; ttq._t = ttq._t || {}; ttq._t[e] = +new Date; var o = d.createElement("script"); o.type = "text/javascript"; o.async = !0; o.src = r + "?sdkid=" + e + "&lib=" + t; var a = d.getElementsByTagName("script")[0]; a.parentNode.insertBefore(o, a) }; ttq.load(cfg.tiktok); ttq.page() }(window, document, "ttq");
             }
+            if (cfg.clarity) {
+              (function (c, l, a, r, i, t, y) {
+                c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments) };
+                t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+                y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+              })(window, document, "clarity", "script", cfg.clarity);
+            }
           }
 
           var choice = get();
@@ -94,8 +103,21 @@ const hasGatedScripts = Object.values(cfg).some(Boolean);
           else if (choice !== "denied") banner.hidden = false;
 
           banner.querySelector('[data-consent="accept"]').addEventListener("click", function () { set("granted"); loadScripts(); banner.hidden = true; });
-          banner.querySelector('[data-consent="deny"]').addEventListener("click", function () { set("denied"); banner.hidden = true; });
+          banner.querySelector('[data-consent="deny"]').addEventListener("click", function () {
+            var had = get() === "granted";
+            set("denied");
+            banner.hidden = true;
+            // Scripts already running cannot be unloaded, so a withdrawal after
+            // a previous Accept only takes effect on a fresh document.
+            if (had) location.reload();
+          });
           window.openCookieSettings = function () { banner.hidden = false; };
+          document.addEventListener("click", function (e) {
+            var t = e.target instanceof Element
+              ? e.target.closest('[data-cookie-settings], a[href="#cookie-settings"]')
+              : null;
+            if (t) { e.preventDefault(); banner.hidden = false; }
+          });
         })();
       </script>
     </div>

@@ -80,7 +80,7 @@ sql.push(
     `SELECT ${q(menuId)}, 'footer-legal', 'Footer Legal', datetime('now'), datetime('now'), 'en', ${q(menuId)} ` +
     `WHERE NOT EXISTS (SELECT 1 FROM _emdash_menus WHERE name='footer-legal');`,
 );
-[["Privacy Policy", "/privacy", 0], ["Terms and Conditions", "/terms", 1]].forEach(([label, url, order]) => {
+[["Privacy Policy", "/privacy", 0], ["Terms and Conditions", "/terms", 1], ["Cookie Settings", "#cookie-settings", 2]].forEach(([label, url, order]) => {
   const itemId = ulid();
   sql.push(
     `INSERT INTO _emdash_menu_items (id, menu_id, parent_id, sort_order, type, custom_url, label, created_at, locale, translation_group) ` +

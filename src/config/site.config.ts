@@ -12,6 +12,7 @@ import {
   PUBLIC_META_PIXEL_ID,
   PUBLIC_GOOGLE_ADS_ID,
   PUBLIC_TIKTOK_PIXEL_ID,
+  PUBLIC_CLARITY_PROJECT_ID,
 } from "astro:env/client";
 
 export interface SiteConfig {
@@ -56,6 +57,7 @@ export interface SiteConfig {
     metaPixelId?: string;
     googleAdsId?: string;
     tiktokPixelId?: string;
+    clarityProjectId?: string;
   };
 }
 
@@ -103,6 +105,7 @@ const siteConfig: SiteConfig = {
     metaPixelId: PUBLIC_META_PIXEL_ID,
     googleAdsId: PUBLIC_GOOGLE_ADS_ID,
     tiktokPixelId: PUBLIC_TIKTOK_PIXEL_ID,
+    clarityProjectId: PUBLIC_CLARITY_PROJECT_ID,
   },
 };
 

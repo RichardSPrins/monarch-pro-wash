@@ -23,7 +23,16 @@
 		"PUBLIC_FORM_ADAPTER": "webhook",
 		"PUBLIC_FORM_ENDPOINT": "/api/lead",
 		"LEAD_NOTIFY_TO": "inquiries@monarchprowashidaho.com",
-		"LEAD_NOTIFY_FROM": "noreply@monarchprowashidaho.com"
+		"LEAD_NOTIFY_FROM": "noreply@monarchprowashidaho.com",
+
+		// Analytics. All three IDs are public by nature: they are visible in the
+		// page source of any site using them, so they belong here and not in
+		// `wrangler secret`. Umami is cookieless and loads for everyone; GTM and
+		// Clarity set cookies and are gated behind the consent banner.
+		"PUBLIC_UMAMI_WEBSITE_ID": "8919b5c5-df01-4c72-9ed5-b48f3e11a441",
+		"PUBLIC_UMAMI_SRC": "https://cloud.umami.is/script.js",
+		"PUBLIC_GTM_ID": "GTM-PMZWKLLV",
+		"PUBLIC_CLARITY_PROJECT_ID": "z1vbkjdvpr"
 	},
 	"d1_databases": [
 		{

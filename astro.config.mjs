@@ -57,6 +57,9 @@ export default defineConfig({
       PUBLIC_META_PIXEL_ID: envField.string({ context: 'client', access: 'public', optional: true }),
       PUBLIC_GOOGLE_ADS_ID: envField.string({ context: 'client', access: 'public', optional: true }),
       PUBLIC_TIKTOK_PIXEL_ID: envField.string({ context: 'client', access: 'public', optional: true }),
+      // Microsoft Clarity. Sets cookies AND records sessions, so it is gated
+      // behind the consent banner alongside the ad pixels, never loaded freely.
+      PUBLIC_CLARITY_PROJECT_ID: envField.string({ context: 'client', access: 'public', optional: true }),
       GOOGLE_SITE_VERIFICATION: envField.string({ context: 'client', access: 'public', optional: true }),
       BING_SITE_VERIFICATION: envField.string({ context: 'client', access: 'public', optional: true }),
       PUBLIC_GOOGLE_MAPS_API_KEY: envField.string({ context: 'client', access: 'public', optional: true, default: '' }),
