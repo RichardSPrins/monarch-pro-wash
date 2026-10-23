@@ -14,6 +14,7 @@ import { hasSiaPages } from "@/config/launchScope";
  * Slug → URL mapping mirrors the page routes exactly:
  *   "index"                   → /
  *   "svc-{service}"           → /services/{service}
+ *   "guide-{name}"            → /resources/{name}
  *   "sia-{area}--{service}"   → /{area}/{service}
  *   anything else             → /{slug}
  */
@@ -32,6 +33,11 @@ function pathForSlug(slug: string): string | null {
   if (EXCLUDED_PREFIXES.some((p) => slug === p || slug.startsWith(`${p}/`))) return null;
   if (slug === "index") return "/";
   if (slug.startsWith("svc-")) return `/services/${slug.slice(4)}`;
+  // Free guides are stored flat as `guide-<name>` because the content lookup
+  // cannot resolve a slug containing a slash, and are served by
+  // src/pages/resources/[slug].astro. Emitting /guide-<name> advertises a URL
+  // that 404s, which is exactly what this function exists to prevent.
+  if (slug.startsWith("guide-")) return `/resources/${slug.slice(6)}`;
   if (slug.startsWith("sia-")) {
     const [area, service] = slug.slice(4).split("--");
     // Malformed matrix slug — skip rather than emit a URL that 404s.
