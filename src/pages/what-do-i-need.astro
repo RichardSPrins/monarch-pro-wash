@@ -1,0 +1,288 @@
+---
+/**
+ * /what-do-i-need — a two-minute triage.
+ *
+ * Most visitors cannot name the service they want. They know the driveway is
+ * green and the roof has stripes. This asks about what they can SEE and names
+ * the service, which is the gap between a blog post and a quote form.
+ *
+ * It recommends and then hands off. It does not price anything, because the
+ * estimator already does that better, and it does not capture an email,
+ * because a recommendation someone has to pay for with an address is a worse
+ * version of itself. Capture happens at the next step, which they choose.
+ *
+ * Only the eight PUBLISHED services can be recommended. Sending someone to a
+ * service Monarch cannot sell is worse than giving no answer.
+ */
+import MarketingLayout from "@/layouts/MarketingLayout.astro";
+
+const QUESTIONS = [
+  {
+    id: "surface",
+    q: "What needs attention?",
+    hint: "Pick the one bothering you most. You can run this again for the rest.",
+    options: [
+      { v: "driveway", label: "Driveway, patio or walkway" },
+      { v: "siding", label: "House siding or stucco" },
+      { v: "roof", label: "The roof" },
+      { v: "gutters", label: "Gutters" },
+      { v: "windows", label: "Windows" },
+      { v: "newbuild", label: "A new build, just finished" },
+      { v: "graffiti", label: "Graffiti or tagging" },
+    ],
+  },
+  {
+    id: "look",
+    q: "What does it look like?",
+    hint: "Closest match is fine.",
+    options: [
+      { v: "green", label: "Green or black, and slippery when wet" },
+      { v: "streaks", label: "Dark streaks running downwards" },
+      { v: "dull", label: "Dull, chalky or filmed with dust" },
+      { v: "spots", label: "Spots or cloudiness on glass" },
+      { v: "flaking", label: "Flaking, pitted or white and powdery" },
+      { v: "overflow", label: "Water spilling over the edge" },
+      { v: "paint", label: "Paint, mortar or builder residue" },
+    ],
+  },
+  {
+    id: "when",
+    q: "When was it last cleaned?",
+    options: [
+      { v: "never", label: "Never, as far as I know" },
+      { v: "years", label: "A few years ago" },
+      { v: "year", label: "Within the last year" },
+    ],
+  },
+];
+---
+
+<MarketingLayout
+  page={{ id: "what-do-i-need", data: { title: "What Does My House Need?" } }}
+  title="What Does My House Need?"
+  description="A two-minute check. Answer three questions about what you can see and we will tell you which exterior cleaning service it actually needs, and which it does not."
+>
+  <section class="section-wrapper section-py theme-default">
+    <div class="section-container tri">
+      <header class="tri-head">
+        <span class="tri-eyebrow">Two-minute check</span>
+        <h1>What Does My House Need?</h1>
+        <p class="tri-lede">
+          Three questions about what you can see. We will name the service, say
+          why, and tell you if the honest answer is that it can wait.
+        </p>
+      </header>
+
+      <form class="tri-form" id="tri-form">
+        {QUESTIONS.map((block, i) => (
+          <fieldset class="tri-q" data-step={i}>
+            <legend><span class="tri-n">{i + 1}</span>{block.q}</legend>
+            {block.hint && <p class="tri-hint">{block.hint}</p>}
+            <div class="tri-opts">
+              {block.options.map((o) => (
+                <label class="tri-opt">
+                  <input type="radio" name={block.id} value={o.v} />
+                  <span>{o.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </form>
+
+      <div class="tri-result" id="tri-result" hidden>
+        <span class="tri-eyebrow">Our read</span>
+        <h2 id="tri-title"></h2>
+        <p id="tri-why"></p>
+        <ul class="tri-also" id="tri-also"></ul>
+        <div class="tri-ctas">
+          <a class="tri-cta" id="tri-primary" href="/photo-quote">Send a photo for a price</a>
+          <a class="tri-cta-alt" id="tri-service" href="/services">Read about this service</a>
+        </div>
+        <p class="tri-note">
+          No email needed to see this. The next step is yours to pick.
+        </p>
+        <button type="button" class="tri-reset" id="tri-reset">Start again</button>
+      </div>
+    </div>
+  </section>
+</MarketingLayout>
+
+<script>
+  type Rec = { title: string; why: string; href: string; also?: string[] };
+
+  /**
+   * Surface decides the service; what they can see refines it. Every href is
+   * one of the eight published services.
+   */
+  function recommend(a: Record<string, string>): Rec {
+    const { surface, look, when } = a;
+
+    if (surface === "roof") {
+      return {
+        title: "Roof cleaning, soft wash only",
+        why: look === "streaks"
+          ? "Dark streaks running downhill are almost always algae feeding on the shingle, not dirt. It lifts with a soft wash. Pressure would strip the granules that protect the roof and can void the warranty."
+          : "Roofs are cleaned at low pressure with a solution, never with force. Anything that blasts a shingle takes its protective granules with it.",
+        href: "/services/roof-cleaning",
+        also: ["While the ladders are up, gutters are the cheapest thing to add."],
+      };
+    }
+    if (surface === "gutters") {
+      return {
+        title: "Gutter cleaning",
+        why: look === "overflow"
+          ? "Water coming over the edge means the run or a downspout is blocked. That water is landing against your foundation every time it rains, which is the expensive part."
+          : "Clearing the run and checking the downspouts actually drain away from the house.",
+        href: "/services/gutter-cleaning",
+        also: ["Worth doing before the autumn rains rather than after."],
+      };
+    }
+    if (surface === "windows") {
+      return {
+        title: "Window cleaning",
+        why: look === "spots"
+          ? "Spotting is mineral left behind by hard water. It treats off while it is on the surface. Left long enough it etches into the glass, and at that point no amount of cleaning removes it, so sooner is genuinely better."
+          : "Glass is finished with a squeegee and purified water, never an abrasive pad.",
+        href: "/services/window-cleaning",
+        also: ["If the house is being washed too, book the windows after, not before."],
+      };
+    }
+    if (surface === "graffiti") {
+      return {
+        title: "Graffiti removal",
+        why: "Removal gets harder every day it sits, especially on brick and block where paint soaks in. Worth a look quickly even if you are not sure it will all come out.",
+        href: "/services/graffiti-removal",
+        also: ["On porous surfaces a faint shadow sometimes remains. We will say so before starting."],
+      };
+    }
+    if (surface === "newbuild") {
+      return {
+        title: "Post-construction cleanup",
+        why: "Construction film, mortar and overspray come off far more easily in the first few months than after a season of sun has baked them on. New concrete also wants cleaning and sealing once it has cured.",
+        href: "/services/post-construction-cleanup",
+        also: ["Ask about sealing the new slab before the first freeze."],
+      };
+    }
+    if (surface === "siding") {
+      return {
+        title: "Soft washing",
+        why: look === "dull"
+          ? "A dull, chalky surface is usually oxidation plus dust. It washes off at low pressure. Be aware that removing the chalk can make existing fading more obvious, which is the siding showing its age rather than damage from the clean."
+          : "Siding and stucco are always soft washed. High pressure forces water behind panels and splits seams, and that damage shows up later as something much more expensive.",
+        href: "/services/soft-washing",
+      };
+    }
+    // Driveway and other flat concrete.
+    if (look === "flaking") {
+      return {
+        title: "Pressure washing, carefully, then a conversation about sealing",
+        why: "Flaking and white powder mean water has been getting into the slab. Cleaning will reveal more of it, because the dirt was hiding it. That is worth knowing before rather than after. Sealing afterwards is what stops it getting worse.",
+        href: "/services/concrete-sealing-staining",
+        also: ["Cleaning does not repair spalling. Nothing short of resurfacing does."],
+      };
+    }
+    return {
+      title: "Pressure washing",
+      why: when === "year"
+        ? "Flat concrete takes pressure well, and if it was done within the year this is maintenance rather than rescue. It will go quickly."
+        : "Flat concrete is the one surface that genuinely takes pressure, cleaned with a surface cleaner so it comes out even instead of striped.",
+      href: "/services/pressure-washing",
+      also: ["Sealing afterwards keeps it clean for longer and makes the next one easier."],
+    };
+  }
+
+  function init() {
+    const form = document.getElementById("tri-form") as HTMLFormElement | null;
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = "1";
+
+    const result = document.getElementById("tri-result")!;
+    const title = document.getElementById("tri-title")!;
+    const why = document.getElementById("tri-why")!;
+    const also = document.getElementById("tri-also")!;
+    const svc = document.getElementById("tri-service") as HTMLAnchorElement;
+    const reset = document.getElementById("tri-reset")!;
+
+    const show = () => {
+      const data = new FormData(form);
+      const a: Record<string, string> = {};
+      for (const [k, v] of data.entries()) a[k] = String(v);
+      if (!a.surface || !a.look || !a.when) return;
+
+      const r = recommend(a);
+      title.textContent = r.title;
+      why.textContent = r.why;
+      also.innerHTML = "";
+      for (const line of r.also ?? []) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        also.appendChild(li);
+      }
+      svc.href = r.href;
+      result.hidden = false;
+      result.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    form.addEventListener("change", show);
+    reset.addEventListener("click", () => {
+      form.reset();
+      result.hidden = true;
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>
+
+<style>
+  .tri { max-width: 48rem; margin-inline: auto; }
+  .tri-head { margin-bottom: 2rem; }
+  .tri-eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-primary); }
+  .tri h1 { margin: 0.5rem 0 0.75rem; }
+  .tri-lede { color: var(--theme-fg-muted, rgba(255,255,255,0.78)); max-width: 40rem; }
+
+  .tri-form { display: grid; gap: 2rem; }
+  .tri-q { border: 0; padding: 0; margin: 0; }
+  .tri-q legend { font-size: 1.125rem; font-weight: 700; display: flex; align-items: center; gap: 0.625rem; margin-bottom: 0.5rem; }
+  .tri-n {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: var(--color-primary); color: #fff; font-size: 0.8125rem;
+  }
+  .tri-hint { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--theme-fg-subtle, rgba(255,255,255,0.55)); }
+  .tri-opts { display: grid; gap: 0.5rem; }
+  .tri-opt {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; cursor: pointer;
+    border: 1px solid var(--theme-border, rgba(255,255,255,0.18));
+    border-radius: var(--radius-md, 0.5rem);
+  }
+  .tri-opt:hover { border-color: var(--color-primary); }
+  .tri-opt:has(input:checked) { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+  .tri-opt input { accent-color: var(--color-primary); }
+
+  .tri-result {
+    margin-top: 2.5rem; padding: 1.75rem;
+    border: 1px solid var(--theme-border, rgba(255,255,255,0.18));
+    border-radius: var(--radius-lg, 0.75rem);
+    background: color-mix(in srgb, var(--color-brand-secondary, #2fa8b5) 10%, transparent);
+  }
+  .tri-result h2 { margin: 0.5rem 0 0.75rem; font-size: 1.5rem; }
+  .tri-also { margin: 1rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.375rem; font-size: 0.9375rem; color: var(--theme-fg-muted, rgba(255,255,255,0.78)); }
+  .tri-ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+  .tri-cta {
+    padding: 0.8rem 1.4rem; border-radius: var(--radius-md, 0.5rem);
+    background: var(--color-primary); color: #fff; font-weight: 700; text-decoration: none;
+  }
+  .tri-cta-alt {
+    padding: 0.8rem 1.4rem; border-radius: var(--radius-md, 0.5rem);
+    border: 1px solid var(--theme-border, rgba(255,255,255,0.3)); color: inherit;
+    font-weight: 600; text-decoration: none;
+  }
+  .tri-note { margin: 1rem 0 0; font-size: 0.8125rem; color: var(--theme-fg-subtle, rgba(255,255,255,0.55)); }
+  .tri-reset {
+    margin-top: 0.75rem; background: none; border: 0; padding: 0; font: inherit;
+    font-size: 0.875rem; color: var(--color-primary); text-decoration: underline; cursor: pointer;
+  }
+</style>

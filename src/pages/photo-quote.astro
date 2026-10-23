@@ -1,0 +1,298 @@
+---
+/**
+ * /photo-quote — send a photo, get a price.
+ *
+ * A hand-built page rather than a CMS one because it carries its own upload
+ * logic, same as /estimate.
+ *
+ * The promise is deliberately hedged. A photo answers most of what a quote
+ * needs, but not access, slope, or what is round the back, so the page says a
+ * price usually the same day and that we will say so if we need to see it. An
+ * unhedged "instant price from a photo" would be a cheque the photo cannot
+ * always cash.
+ *
+ * Photos are downscaled in the browser before upload. A phone photo is 3 to
+ * 5MB and four of them on one bar of signal in a driveway is a failed
+ * submission; 1600px is plenty to judge a surface and lands a few hundred KB.
+ */
+import MarketingLayout from "@/layouts/MarketingLayout.astro";
+import { CONSENT_TEXT } from "@/content/copy/consent";
+import { getBusinessData } from "@/lib/utils";
+
+const business = await getBusinessData();
+const tel = business.phone ? business.phone.replace(/[^\d+]/g, "") : null;
+---
+
+<MarketingLayout
+  page={{ id: "photo-quote", data: { title: "Send a Photo, Get a Price" } }}
+  title="Send a Photo, Get a Price"
+  description="Photograph the surface you want cleaned and we will come back with a price, usually the same day. No site visit needed for most jobs."
+>
+  <section class="section-wrapper section-py theme-default">
+    <div class="section-container pq">
+      <header class="pq-head">
+        <span class="pq-eyebrow">Free, no obligation</span>
+        <h1>Send a Photo, Get a Price</h1>
+        <p class="pq-lede">
+          Take a picture of the driveway, the roofline, the siding, whatever you
+          want cleaned. We will come back with a price, usually the same day.
+          If we need to see it in person first, we will tell you that instead of
+          guessing.
+        </p>
+      </header>
+
+      <form class="pq-form" id="pq-form" novalidate>
+        <div class="pq-drop" id="pq-drop">
+          <input
+            type="file" id="pq-files" name="photos"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+            capture="environment" multiple hidden
+          />
+          <button type="button" class="pq-pick" id="pq-pick">Add photos</button>
+          <p class="pq-hint">Up to 4. On a phone this opens the camera.</p>
+          <ul class="pq-thumbs" id="pq-thumbs"></ul>
+        </div>
+
+        <div class="pq-grid">
+          <label>Your name
+            <input type="text" name="name" required autocomplete="name" placeholder="Jane Smith" />
+          </label>
+          <label>Phone
+            <input type="tel" name="phone" autocomplete="tel" placeholder="(208) 555-0123" />
+          </label>
+          <label>Email
+            <input type="email" name="email" autocomplete="email" placeholder="you@example.com" />
+          </label>
+          <label>Property address <span class="opt">(optional)</span>
+            <input type="text" name="address" autocomplete="street-address" placeholder="Street and town" />
+          </label>
+        </div>
+
+        <label class="pq-full">What would you like cleaned? <span class="opt">(optional)</span>
+          <textarea name="message" rows="3" placeholder="Driveway and the north side of the house. The concrete has not been done in about four years."></textarea>
+        </label>
+
+        {/* Honeypot: same contract as every other form here. */}
+        <input type="text" name="company_website" tabindex="-1" autocomplete="off" class="pq-trap" aria-hidden="true" />
+
+        <button type="submit" class="pq-submit" id="pq-submit">Send it over</button>
+        <p class="pq-consent">{CONSENT_TEXT}</p>
+        <p class="pq-error" id="pq-error" hidden role="alert"></p>
+      </form>
+
+      <div class="pq-done" id="pq-done" hidden>
+        <h2>Got it.</h2>
+        <p>
+          Your photos are with us. We will come back with a price, usually the
+          same day. If anything is unclear from the pictures we will ask rather
+          than guess.
+        </p>
+        {business.phone && <p>In a hurry? Call <a href={`tel:${tel}`}>{business.phone}</a>.</p>}
+      </div>
+
+      <aside class="pq-aside">
+        <h2>What makes a useful photo</h2>
+        <ul>
+          <li>Stand back far enough to get the whole surface in frame, then take one close-up of the worst patch.</li>
+          <li>Daylight. A flash at night flattens exactly the texture we are trying to judge.</li>
+          <li>Include anything awkward: gates, steps, a steep bank, a tight side return.</li>
+          <li>Not sure what you need at all? Try the <a href="/what-do-i-need">two-minute check</a> first, or the <a href="/estimate">instant estimator</a> for a ballpark.</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+</MarketingLayout>
+
+<script>
+  const MAX_FILES = 4;
+  const MAX_EDGE = 1600;
+
+  /**
+   * Downscale in a canvas before upload. Keeps a four-photo submission over a
+   * weak mobile connection to a few hundred KB instead of ~20MB. HEIC from
+   * iPhones will not decode in every browser, so a failure falls back to
+   * sending the original rather than dropping the photo.
+   */
+  async function shrink(file: File): Promise<Blob> {
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
+      if (scale === 1 && file.size < 1_000_000) return file;
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * scale);
+      c.height = Math.round(bmp.height * scale);
+      c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.82));
+      return blob && blob.size < file.size ? blob : file;
+    } catch {
+      return file;
+    }
+  }
+
+  function init() {
+    const form = document.getElementById("pq-form") as HTMLFormElement | null;
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = "1";
+
+    const input = document.getElementById("pq-files") as HTMLInputElement;
+    const pick = document.getElementById("pq-pick") as HTMLButtonElement;
+    const thumbs = document.getElementById("pq-thumbs") as HTMLUListElement;
+    const submit = document.getElementById("pq-submit") as HTMLButtonElement;
+    const err = document.getElementById("pq-error") as HTMLElement;
+    const done = document.getElementById("pq-done") as HTMLElement;
+
+    let chosen: File[] = [];
+
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; };
+
+    const render = () => {
+      thumbs.innerHTML = "";
+      chosen.forEach((f, i) => {
+        const li = document.createElement("li");
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(f);
+        img.alt = "";
+        img.onload = () => URL.revokeObjectURL(img.src);
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "pq-rm";
+        rm.setAttribute("aria-label", `Remove photo ${i + 1}`);
+        rm.textContent = "×";
+        rm.onclick = () => { chosen.splice(i, 1); render(); };
+        li.append(img, rm);
+        thumbs.appendChild(li);
+      });
+      pick.textContent = chosen.length ? `Add another (${chosen.length}/${MAX_FILES})` : "Add photos";
+      pick.disabled = chosen.length >= MAX_FILES;
+    };
+
+    pick.addEventListener("click", () => input.click());
+    input.addEventListener("change", () => {
+      err.hidden = true;
+      for (const f of Array.from(input.files ?? [])) {
+        if (chosen.length >= MAX_FILES) { fail(`Four photos is the limit.`); break; }
+        chosen.push(f);
+      }
+      input.value = "";
+      render();
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.hidden = true;
+      const data = new FormData(form);
+      const name = String(data.get("name") ?? "").trim();
+      const phone = String(data.get("phone") ?? "").trim();
+      const email = String(data.get("email") ?? "").trim();
+
+      if (!name) return fail("Please tell us your name.");
+      if (!phone && !email) return fail("We need a phone number or an email so we can send the price.");
+      if (chosen.length === 0) return fail("Add at least one photo, or use the contact form instead.");
+
+      const orig = submit.textContent;
+      submit.disabled = true;
+      submit.textContent = "Uploading...";
+
+      try {
+        const up = new FormData();
+        up.append("company_website", String(data.get("company_website") ?? ""));
+        for (const f of chosen) {
+          const small = await shrink(f);
+          up.append("photos", small, (f.name || "photo").replace(/\.[^.]+$/, "") + ".jpg");
+        }
+
+        const upRes = await fetch("/api/photo-upload", { method: "POST", body: up });
+        const upJson = await upRes.json().catch(() => null) as any;
+        if (!upRes.ok || !upJson?.ok) {
+          throw new Error(upJson?.error === "rate_limited"
+            ? "That is a lot of uploads from one place. Try again a bit later, or just call us."
+            : "The photos did not upload.");
+        }
+
+        const origin = location.origin;
+        const res = await fetch("/api/lead", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name, phone, email,
+            address: String(data.get("address") ?? "").trim(),
+            message: String(data.get("message") ?? "").trim(),
+            source: "photo-quote",
+            tags: "src:photo-quote",
+            page: "/photo-quote",
+            // Absolute, so they are clickable straight from the CRM record.
+            photos: (upJson.urls as string[]).map((u) => origin + u).join("\n"),
+          }),
+        });
+        if (!res.ok) throw new Error("We could not send that just now.");
+
+        form.hidden = true;
+        done.hidden = false;
+        done.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (e2) {
+        submit.disabled = false;
+        submit.textContent = orig || "Send it over";
+        fail((e2 as Error)?.message || "Something went wrong. Please call us instead.");
+      }
+    });
+
+    render();
+  }
+
+  init();
+  document.addEventListener("astro:page-load", init);
+</script>
+
+<style>
+  .pq { max-width: 52rem; margin-inline: auto; }
+  .pq-head { margin-bottom: 2rem; }
+  .pq-eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-primary); }
+  .pq h1 { margin: 0.5rem 0 0.75rem; }
+  .pq-lede { color: var(--theme-fg-muted, rgba(255,255,255,0.78)); max-width: 42rem; }
+
+  .pq-form { display: grid; gap: 1.25rem; }
+  .pq-drop {
+    border: 2px dashed var(--theme-border, rgba(255,255,255,0.22));
+    border-radius: var(--radius-lg, 0.75rem); padding: 1.5rem; text-align: center;
+  }
+  .pq-pick {
+    padding: 0.7rem 1.25rem; border: 0; border-radius: var(--radius-md, 0.5rem);
+    background: var(--color-primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .pq-pick:disabled { opacity: 0.5; cursor: default; }
+  .pq-hint { margin: 0.625rem 0 0; font-size: 0.8125rem; color: var(--theme-fg-subtle, rgba(255,255,255,0.55)); }
+
+  .pq-thumbs { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.625rem; justify-content: center; }
+  .pq-thumbs li { position: relative; }
+  .pq-thumbs img { width: 84px; height: 84px; object-fit: cover; border-radius: var(--radius-md, 0.5rem); display: block; }
+  .pq-rm {
+    position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%;
+    border: 0; background: var(--color-primary); color: #fff; font-size: 14px; line-height: 1; cursor: pointer;
+  }
+
+  .pq-grid { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 640px) { .pq-grid { grid-template-columns: 1fr; } }
+  .pq-form label { display: grid; gap: 0.375rem; font-size: 0.875rem; font-weight: 600; }
+  .pq-form .opt { font-weight: 400; color: var(--theme-fg-subtle, rgba(255,255,255,0.5)); }
+  .pq-form input, .pq-form textarea {
+    padding: 0.7rem 0.9rem; border: 1px solid var(--theme-border, rgba(255,255,255,0.22));
+    border-radius: var(--radius-md, 0.5rem); background: rgba(255,255,255,0.06);
+    color: inherit; font: inherit; font-weight: 400;
+  }
+  .pq-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+  .pq-submit {
+    justify-self: start; padding: 0.85rem 1.75rem; border: 0; border-radius: var(--radius-md, 0.5rem);
+    background: var(--color-primary); color: #fff; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+  }
+  .pq-submit:disabled { opacity: 0.6; cursor: default; }
+  .pq-consent { font-size: 0.6875rem; line-height: 1.45; margin: 0; color: var(--theme-fg-subtle, rgba(255,255,255,0.55)); }
+  .pq-error { margin: 0; font-size: 0.875rem; color: #ff9d87; }
+
+  .pq-done { border: 1px solid var(--theme-border, rgba(255,255,255,0.16)); border-radius: var(--radius-lg, 0.75rem); padding: 1.75rem; }
+  .pq-done h2 { margin: 0 0 0.5rem; }
+
+  .pq-aside { margin-top: 3rem; padding-top: 1.75rem; border-top: 1px solid var(--theme-border, rgba(255,255,255,0.14)); }
+  .pq-aside h2 { font-size: 1.125rem; margin: 0 0 0.75rem; }
+  .pq-aside ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; color: var(--theme-fg-muted, rgba(255,255,255,0.78)); }
+</style>

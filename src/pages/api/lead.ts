@@ -34,6 +34,8 @@ interface NormalizedLead {
     city?: string;
   };
   page?: string; // where the magnet was submitted from
+  ip?: string; // for consent.ip
+  userAgent?: string; // for consent.user_agent
   answers: Record<string, unknown>; // everything else the tool collected
 }
 
@@ -55,7 +57,7 @@ function toTags(raw: unknown): string[] {
   return [];
 }
 
-function normalize(body: Record<string, unknown>): NormalizedLead {
+function normalize(body: Record<string, unknown>, req?: Request): NormalizedLead {
   const contact: NormalizedLead["contact"] = {};
   for (const k of CONTACT_KEYS) {
     const v = body[k];
@@ -80,6 +82,8 @@ function normalize(body: Record<string, unknown>): NormalizedLead {
     tags: toTags(body.tags),
     contact,
     page: typeof body.page === "string" ? body.page : undefined,
+    ip: req?.headers.get("cf-connecting-ip") ?? undefined,
+    userAgent: req?.headers.get("user-agent") ?? undefined,
     answers,
   };
   // Derive tags the form can't send explicitly (property type, urgency, and
@@ -314,6 +318,19 @@ const ZOLATO_LEADS_URL = "https://zolato.ai/api/public/v1/leads";
  * `contact`. Anything unrecognised is titleized rather than discarded, so a new
  * capture point shows up with a readable name without needing a change here.
  */
+/**
+ * IMPORTANT, from Zolato's published docs: the business keeps a MANAGED LIST of
+ * lead sources, and each API key has a default from that list. If the `source`
+ * we send matches a name on that list (case-insensitively) the lead gets it.
+ * Otherwise the lead gets the key's default and our value is recorded on the
+ * lead's note as "Source sent: ...". The API never adds to the list.
+ *
+ * So these labels only become the lead's actual source once the same names
+ * exist in Settings in Zolato. Until then they still arrive, but as a line in
+ * the note rather than as the source field. The mapping is worth keeping
+ * either way: the note is readable, and it starts working the moment the names
+ * are added.
+ */
 function zolatoSource(source: string): string {
   const [kind, ...rest] = source.split(":");
   const slug = rest.join(":");
@@ -417,13 +434,23 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
   // Consent is collected by the disclosure shown next to every form's submit
   // control. CONSENT_TEXT is the exact string the visitor saw, which is what
   // Zolato asks for; it is imported rather than retyped so the record cannot
-  // drift from what was displayed. Email consent is only asserted when we
-  // actually have an address to send to, which the API enforces anyway.
-  payload.consent = {
-    sms: Boolean(c.phone),
-    email: Boolean(c.email),
-    text: CONSENT_TEXT,
-  };
+  // drift from what was displayed.
+  //
+  // A channel is OMITTED rather than sent as false when we have no address for
+  // it. Per Zolato's docs, `false` means "they were asked and did not agree",
+  // which is a different and wrong claim: someone who left the phone box empty
+  // was never asked about texts. This previously sent sms:false on every
+  // email-only capture, which is most of them, and would have recorded a
+  // refusal the visitor never made.
+  const consent: Record<string, unknown> = { text: CONSENT_TEXT };
+  if (c.phone) consent.sms = true;
+  if (c.email) consent.email = true;
+  // Optional per the docs, and worth sending: consent is recorded with the IP
+  // and user agent, which is what makes the record evidential rather than just
+  // a stored string.
+  if (lead.ip) consent.ip = lead.ip;
+  if (lead.userAgent) consent.user_agent = lead.userAgent;
+  payload.consent = consent;
 
   for (const k of Object.keys(payload)) if (payload[k] === undefined || payload[k] === "") delete payload[k];
   if (Object.keys(custom).length) payload.custom_fields = custom;
@@ -462,7 +489,7 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: true });
   }
 
-  const lead = normalize(body);
+  const lead = normalize(body, request);
 
   // Minimal validity: need at least one way to reach them.
   if (!lead.contact.email && !lead.contact.phone) {

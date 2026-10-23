@@ -53,7 +53,7 @@ const addr = [business.address, [business.city, business.state].filter(Boolean).
         <nav class="flex flex-col gap-2.5">
           <h3 class="text-xs font-bold uppercase tracking-widest text-fg-inverse/45 m-0">{g.label}</h3>
           <ul class="flex flex-col gap-2 list-none m-0 p-0">
-            {(g.children ?? []).slice(0, 6).map((c) => (
+            {(g.children ?? []).slice(0, 8).map((c) => (
               <li><a href={c.href ?? "#"} class="fbm-link text-sm text-fg-inverse/75 no-underline">{c.label}</a></li>
             ))}
           </ul>
