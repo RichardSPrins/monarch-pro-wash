@@ -306,6 +306,43 @@ function buildNotes(lead: NormalizedLead): string {
 const ZOLATO_LEADS_URL = "https://zolato.ai/api/public/v1/leads";
 
 /**
+ * Which brand a lead belongs to.
+ *
+ * One CRM serves Monarch Property Services, LLC trading as Monarch Pro Wash.
+ * Everything arriving from this website is Monarch Pro Wash by default, since
+ * this is the Pro Wash site; commercial and property-services work is marked
+ * as the parent company so the two books can be told apart later.
+ *
+ * NOTE ON THE WORD "TAG". Zolato's public leads API has no tags field. Its
+ * accepted top level is name, phone, email, address, service, message, source,
+ * custom_fields and consent, and anything else is refused with a 422. Native
+ * CRM tags can only be applied in Zolato itself. So this arrives as a custom
+ * field, which lands on the lead's first note under "Additional details". If
+ * those need to become real tags, it has to be a Zolato-side automation
+ * reading this field.
+ */
+const BRAND_PRO_WASH = "Monarch Pro Wash";
+const BRAND_PROPERTY_SERVICES = "Monarch Property Services";
+
+/**
+ * Commercial is only ever inferred from an explicit statement: either a form
+ * passing `brand`, or a `prop:commercial` tag, which deriveTags() sets from a
+ * property-type answer of business, commercial or manager.
+ *
+ * It is deliberately NOT inferred from the service. Graffiti removal and
+ * post-construction lean commercial but both have ordinary residential cases,
+ * and filing a homeowner under the parent company is a worse error than
+ * leaving a commercial lead under Pro Wash, which is still true of it.
+ */
+function brandFor(lead: NormalizedLead): string {
+  const explicit = String(lead.answers.brand ?? "").trim().toLowerCase();
+  if (explicit.includes("property services")) return BRAND_PROPERTY_SERVICES;
+  if (explicit.includes("pro wash")) return BRAND_PRO_WASH;
+  if (lead.tags.includes("prop:commercial")) return BRAND_PROPERTY_SERVICES;
+  return BRAND_PRO_WASH;
+}
+
+/**
  * Turn our internal `source` token into the label Zolato shows on the lead.
  *
  * Everything used to arrive as the literal string "Website", which is true of
@@ -403,6 +440,14 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
   }
   put("Submitted from", lead.page);
   put("Lead source", lead.source);
+  // Which of the two trading names this lead belongs to. First in the list
+  // would be nicer, but custom_fields is an object and order is not a contract.
+  put("Brand", brandFor(lead));
+  // The internal taxonomy (src:, svc:, area:, prop:, temp:, ad:, campaign:)
+  // previously reached only the email notification, so the CRM never saw any of
+  // it. One line costs one custom field and makes the segmentation visible
+  // where the follow-up actually happens.
+  put("Tags", lead.tags.join(", "));
   // Local dev shares the production CRM, same as it shares the production
   // database. Zolato merges by contact, so an untagged test would fold itself
   // into a real person's record and there would be no way to tell afterwards
@@ -414,6 +459,9 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
   const known = new Set([
     "city", "contactTime", "timeline", "propertyType", "homeSqft", "stories",
     "solarPanels", "estimateLow", "estimateHigh", "service", "notes", "message",
+    // Reported as "Brand" above; without this it would also appear as a raw
+    // "Brand" line from the generic answer dump.
+    "brand",
   ]);
   for (const [k, v] of Object.entries(a)) if (!known.has(k)) put(titleize(k), v);
 
