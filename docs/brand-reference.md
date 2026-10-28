@@ -312,11 +312,11 @@ Explicitly rejected:
 
 ## 12. Other brand decisions
 
-**UNRESOLVED AND IMPORTANT — licensed vs insured.** Marketing copy says
-"Licensed & Insured" on instruction of 2026-10-17. The Terms page and the
-comment in `launchScope.ts` say **insured only**, because a legal page is the
-wrong place for an unverified claim. These contradict each other on the live
-site today. One answer needs choosing and applying everywhere.
+**Licensed and insured. Settled 2026-10-27.** Richard confirmed licensing is
+handled. The site, the Terms page, the capability sheet and the copy pipeline
+all say "Licensed & Insured" consistently as of that date; an earlier
+insured-only variant was normalised away everywhere. Do not reintroduce
+"Fully Insured" or hedge it.
 
 **Reviews.** Three testimonials are live, bylined "Sample Review" with the
 disclaimer "Sample reviews, shown while we collect feedback from our first

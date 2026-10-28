@@ -42,8 +42,9 @@ this list before you render anything.
   appear in body text. Nobody searches the other phrase.
 - **Hard water is a glass and fixture problem.** Do not characterise the whole
   valley's water as extremely hard; that varies by town and is not established.
-- **Credentials line:** the company is **insured**. Keep credential claims out of
-  these handouts entirely; they are teaching documents and do not need them.
+- **Credentials line:** the company is **licensed and insured**. These are
+  teaching documents, so credential claims are usually unnecessary; if one is
+  needed, the exact phrase is "Licensed & Insured".
 
 ## Voice
 

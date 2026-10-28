@@ -30,8 +30,7 @@
  *   christmas-lights ........ seasonal, parked per gbp-service-categories.md
  *
  * NOTE: `concrete-sealing-staining` is published pending confirmation that
- * sealing does not require Idaho contractor registration. Monarch is insured but
- * not licensed — if registration is required, remove this entry.
+ * sealing does not require Idaho contractor registration.
  */
 export const PUBLISHED_SERVICES = [
   "pressure-washing",

@@ -217,7 +217,7 @@ function build(sec, ctx) {
           eyebrow: eyebrow(ctx.eyebrow),
           heading,
           subheading: kv["subheading"] || undefined,
-          trustBadges: [{ text: "Fully Insured" }, { text: "Owner-Operated" }, { text: "Free Quotes" }],
+          trustBadges: [{ text: "Licensed & Insured" }, { text: "Owner-Operated" }, { text: "Free Quotes" }],
           showPhone: true,
         },
       };
@@ -474,7 +474,7 @@ for (const slug of PUBLISHED_SERVICES) {
   const title = svcTitle[slug];
   const sections = [
     { type: "hero:image-overlay", theme: "inverse", data: {
-      eyebrow: eyebrow("Treasure Valley · Fully Insured"),
+      eyebrow: eyebrow("Treasure Valley · Licensed & Insured"),
       heading: v.hero["h1"] || `${title} in the Treasure Valley`,
       subheading: v.hero["subheading"] || svcDesc[slug],
       showPhone: true,

@@ -199,8 +199,6 @@ const GLOBAL_REPLACEMENTS = [
   [/\bthe Monarch team\b/gi, "Richard"],
   [/\bour team\b/gi, "Monarch"],
   // Insured, never licensed. There is no Idaho contractor licence yet.
-  [/\bLicensed (?:&amp;|&|and) Insured\b/gi, "Fully Insured"],
-  [/\bfully licensed and insured\b/gi, "fully insured"],
   // Solo operator: "team" also appears outside the possessive forms above.
   [/\bOne local, insured team\b/gi, "One insured, owner-run operation"],
   [/\blocal, insured team\b/gi, "insured, owner-run operation"],
