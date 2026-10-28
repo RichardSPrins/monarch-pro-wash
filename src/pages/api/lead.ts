@@ -308,38 +308,48 @@ const ZOLATO_LEADS_URL = "https://zolato.ai/api/public/v1/leads";
 /**
  * Which brand a lead belongs to.
  *
- * One CRM serves Monarch Property Services, LLC trading as Monarch Pro Wash.
- * Everything arriving from this website is Monarch Pro Wash by default, since
- * this is the Pro Wash site; commercial and property-services work is marked
- * as the parent company so the two books can be told apart later.
+ * One CRM serves Monarch Property Services, LLC trading as Monarch Pro Wash,
+ * and the split between them is by LINE OF WORK, not by customer type:
+ *
+ *   Monarch Pro Wash          ALL exterior cleaning, residential AND
+ *                             commercial, inbound or outbound, from any
+ *                             marketing. This website sells only this.
+ *   Monarch Property Services Commercial contracts won by hand for non-wash
+ *                             work: property turns, cleanouts, maintenance.
+ *                             These never arrive through the website; they are
+ *                             entered in the CRM directly.
+ *
+ * So every lead this endpoint sees is Monarch Pro Wash, unconditionally. An
+ * earlier version routed `prop:commercial` to Property Services, reading the
+ * split as residential versus commercial. That is the wrong axis: it would
+ * have misfiled a commercial pressure-washing job, which is squarely Pro Wash
+ * work, under the parent company.
+ *
+ * WHY THE OVERRIDE IS OPEN-ENDED. Property Services is meant as an umbrella for
+ * any property service, so that a pivot or an acquisition has somewhere to sit
+ * without renaming anything. Pro Wash stays the flagship public brand. A brand
+ * this file has never heard of is therefore passed through rather than
+ * rejected: a future site posting `brand: "Some Acquired Co"` should land under
+ * its own name on day one, not silently under Pro Wash. KNOWN_BRANDS exists
+ * only to normalise casing on the two that exist now.
  *
  * NOTE ON THE WORD "TAG". Zolato's public leads API has no tags field. Its
  * accepted top level is name, phone, email, address, service, message, source,
  * custom_fields and consent, and anything else is refused with a 422. Native
- * CRM tags can only be applied in Zolato itself. So this arrives as a custom
- * field, which lands on the lead's first note under "Additional details". If
- * those need to become real tags, it has to be a Zolato-side automation
- * reading this field.
+ * CRM tags can only be applied in Zolato itself, so this arrives as a custom
+ * field on the lead's first note under "Additional details". Making it a real
+ * tag needs a Zolato-side automation reading this field.
  */
 const BRAND_PRO_WASH = "Monarch Pro Wash";
-const BRAND_PROPERTY_SERVICES = "Monarch Property Services";
+const KNOWN_BRANDS = [BRAND_PRO_WASH, "Monarch Property Services"] as const;
+/** Guards against a stray field becoming a 1,000-character custom value. */
+const BRAND_MAX = 80;
 
-/**
- * Commercial is only ever inferred from an explicit statement: either a form
- * passing `brand`, or a `prop:commercial` tag, which deriveTags() sets from a
- * property-type answer of business, commercial or manager.
- *
- * It is deliberately NOT inferred from the service. Graffiti removal and
- * post-construction lean commercial but both have ordinary residential cases,
- * and filing a homeowner under the parent company is a worse error than
- * leaving a commercial lead under Pro Wash, which is still true of it.
- */
 function brandFor(lead: NormalizedLead): string {
-  const explicit = String(lead.answers.brand ?? "").trim().toLowerCase();
-  if (explicit.includes("property services")) return BRAND_PROPERTY_SERVICES;
-  if (explicit.includes("pro wash")) return BRAND_PRO_WASH;
-  if (lead.tags.includes("prop:commercial")) return BRAND_PROPERTY_SERVICES;
-  return BRAND_PRO_WASH;
+  const raw = String(lead.answers.brand ?? "").trim();
+  if (!raw) return BRAND_PRO_WASH;
+  const known = KNOWN_BRANDS.find((b) => b.toLowerCase() === raw.toLowerCase());
+  return known ?? raw.slice(0, BRAND_MAX);
 }
 
 /**
