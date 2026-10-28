@@ -90,6 +90,7 @@ export const GET: APIRoute = async ({ site }) => {
   // The Monarch Property Services capability sheet. A different brand under the
   // same LLC, which is why it is listed once here and never in the nav.
   paths.add("/property-services");
+  paths.add("/maintenance-plans");
   for (const post of posts) {
     const slug = (post as any)?.data?.slug ?? (post as any)?.id;
     if (slug) paths.add(`/blog/${slug}`);

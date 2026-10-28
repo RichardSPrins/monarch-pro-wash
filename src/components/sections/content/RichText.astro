@@ -57,6 +57,32 @@ const width = data?.width === "wide" ? "max-w-4xl" : "max-w-2xl";
 </section>
 
 <style>
+  /* Plan tables on /maintenance-plans. RichText renders authored HTML, which
+     arrives with no table styling at all, so a three-column plan grid would
+     otherwise print as unaligned text. Scoped to .plans so no other authored
+     table is affected. */
+  :global(.plans) {
+    width: 100%; border-collapse: collapse; margin: 1rem 0 1.25rem; font-size: 0.9375rem;
+  }
+  :global(.plans th) {
+    text-align: left; padding: 0.6rem 0.75rem; font-size: 0.75rem;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    background: color-mix(in srgb, var(--color-brand-secondary, #2fa8b5) 16%, transparent);
+    border-bottom: 1px solid var(--theme-border, rgba(255,255,255,0.18));
+  }
+  :global(.plans td) {
+    padding: 0.7rem 0.75rem; vertical-align: top;
+    border-bottom: 1px solid var(--theme-border, rgba(255,255,255,0.12));
+  }
+  :global(.plans tr:last-child td) { border-bottom: 0; }
+  :global(.note) { font-size: 0.9375rem; color: var(--theme-fg-muted, rgba(255,255,255,0.78)); }
+  @media (max-width: 640px) {
+    :global(.plans), :global(.plans tbody), :global(.plans tr), :global(.plans td) { display: block; width: 100%; }
+    :global(.plans thead) { display: none; }
+    :global(.plans tr) { margin-bottom: 1rem; border: 1px solid var(--theme-border, rgba(255,255,255,0.16)); border-radius: 0.5rem; padding: 0.25rem 0.5rem; }
+    :global(.plans td) { border-bottom: 0; padding: 0.4rem 0.25rem; }
+  }
+
   .rich-text {
     line-height: 1.75;
   }
