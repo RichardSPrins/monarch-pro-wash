@@ -15,10 +15,11 @@
  *
  * CLAIMS OMITTED because they could not be backed up, per the brief's own rule.
  * Each needs a decision before it goes in:
- *   - Interior turnover cleaning. Not a service Monarch offers today and not in
- *     the services collection at all. A property manager WILL order it off this
- *     sheet, which makes it the riskiest line in the brief.
- *   - Carpet cleaning. Same, and it needs equipment that does not exist yet.
+ *   - Interior turnover cleaning and carpet cleaning. Confirmed out on
+ *     2026-10-27: Monarch does cleanouts, not detailing. The sheet now says so
+ *     explicitly rather than staying silent, because a property manager who
+ *     orders detailing and does not get it is worse than one who knows to line
+ *     up a separate cleaner.
  *   - "Coverage includes debris hauling". A policy question, not a writing one.
  *   - A named reference project. Confirmed out: not yet permitted.
  *
@@ -37,6 +38,18 @@ const CLEANOUTS = [
   "Debris and junk removal, hauled and disposed of properly",
   "Vacant property clear-downs ahead of listing or inspection",
 ];
+
+/**
+ * Scope line. Monarch clears properties; it does not detail interiors.
+ *
+ * Stating the boundary is a credibility signal to this audience rather than a
+ * limitation: a property manager who orders detailing off this sheet and does
+ * not get it is a worse outcome than one who knows to line up a separate
+ * cleaner. It also replaces "move-in ready", which the first draft used and
+ * which implies exactly the interior work that is not on offer.
+ */
+const SCOPE_NOTE =
+  "Cleanouts and haul-away. Interior detail cleaning is not included.";
 
 const EXTERIOR = [
   "House and building soft washing",
@@ -89,7 +102,7 @@ const TOWNS = [
       <h2>Property turnovers, cleanouts, and exterior care across the Treasure Valley.</h2>
       <p>
         One insured, owner-operated vendor for vacant, foreclosed, and rental
-        properties: from trash-out to move-in ready.
+        properties: cleared out, hauled away, and the exterior handled.
       </p>
     </section>
 
@@ -97,6 +110,7 @@ const TOWNS = [
       <div>
         <h3>Turnovers and cleanouts</h3>
         <ul>{CLEANOUTS.map((i) => <li>{i}</li>)}</ul>
+        <p class="scope">{SCOPE_NOTE}</p>
       </div>
       <div>
         <h3>Exterior care <span class="via">through Monarch Pro Wash</span></h3>
@@ -241,6 +255,11 @@ const TOWNS = [
   .cols li::before, .creds li::before {
     content: ""; position: absolute; left: 0; top: 0.52em;
     width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+  }
+
+  .scope {
+    margin: 7px 0 0; padding-left: 13px; font-size: 8.5pt;
+    color: var(--ink-soft); font-style: italic;
   }
 
   .how { margin-top: 18px; }

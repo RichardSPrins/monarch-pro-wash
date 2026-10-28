@@ -85,6 +85,11 @@ export const GET: APIRoute = async ({ site }) => {
   // Real static routes that aren't CMS pages.
   paths.add("/blog");
   paths.add("/estimate");
+  paths.add("/what-do-i-need");
+  paths.add("/photo-quote");
+  // The Monarch Property Services capability sheet. A different brand under the
+  // same LLC, which is why it is listed once here and never in the nav.
+  paths.add("/property-services");
   for (const post of posts) {
     const slug = (post as any)?.data?.slug ?? (post as any)?.id;
     if (slug) paths.add(`/blog/${slug}`);
