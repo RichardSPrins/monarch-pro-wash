@@ -1,0 +1,281 @@
+---
+/**
+ * /property-services — the Monarch Property Services capability sheet.
+ *
+ * Deliberately NOT MarketingLayout. This is a vendor sheet first and a web
+ * page second: light background, no site nav, no footer, no dark theme, and it
+ * prints to one US Letter page straight from the browser. That is the delivery
+ * route, since the brief wants a PDF to email and attach to vendor
+ * applications.
+ *
+ * Quieter than Pro Wash on purpose. Same mark and palette, one accent colour,
+ * mostly white space, no hero, no stat band, no testimonials. The audience is
+ * property managers, asset managers and REO agents, who file this and forward
+ * it; they do not care about the brand story or the butterfly.
+ *
+ * CLAIMS OMITTED because they could not be backed up, per the brief's own rule.
+ * Each needs a decision before it goes in:
+ *   - Interior turnover cleaning. Not a service Monarch offers today and not in
+ *     the services collection at all. A property manager WILL order it off this
+ *     sheet, which makes it the riskiest line in the brief.
+ *   - Carpet cleaning. Same, and it needs equipment that does not exist yet.
+ *   - "Coverage includes debris hauling". A policy question, not a writing one.
+ *   - A named reference project. Confirmed out: not yet permitted.
+ *
+ * "Treasure Valley" appears in the headline, against the site-wide rule. That
+ * rule is about SEARCH on the Pro Wash site, where nobody queries the phrase.
+ * Here the reader is a local property manager for whom it is ordinary
+ * vocabulary, so the rule does not apply.
+ */
+const PHONE = "(458) 209-7735";
+const TEL = "+14582097735";
+const EMAIL = "inquiries@monarchprowashidaho.com";
+
+const CLEANOUTS = [
+  "Foreclosure and REO trash-outs, full cleanouts",
+  "Rental turnover cleanouts between tenants",
+  "Debris and junk removal, hauled and disposed of properly",
+  "Vacant property clear-downs ahead of listing or inspection",
+];
+
+const EXTERIOR = [
+  "House and building soft washing",
+  "Pressure washing: driveways, walkways, entries",
+  "Window cleaning, including recurring storefront schedules",
+  "Gutter cleaning and downspout checks",
+];
+
+const TOWNS = [
+  "Boise", "Meridian", "Nampa", "Eagle", "Caldwell", "Garden City",
+  "Star", "Kuna", "Middleton", "Emmett", "Payette", "Mountain Home", "Melba",
+];
+---
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monarch Property Services · Capability Sheet</title>
+  <meta
+    name="description"
+    content="Property turnovers, cleanouts and exterior care across the Treasure Valley. One insured, owner-operated vendor for vacant, foreclosed and rental properties."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <main class="sheet">
+    <header class="head">
+      <div class="brand">
+        <img src="/brand/butterfly-full-color-black-antennae.svg" alt="" width="46" height="35" />
+        <div>
+          <h1>Monarch Property Services</h1>
+          <p class="sub">Home of Monarch Pro Wash</p>
+        </div>
+      </div>
+      <div class="contact-top">
+        <a href={`tel:${TEL}`}>{PHONE}</a>
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        <span>Boise and the Treasure Valley</span>
+      </div>
+    </header>
+
+    <section class="lede">
+      <h2>Property turnovers, cleanouts, and exterior care across the Treasure Valley.</h2>
+      <p>
+        One insured, owner-operated vendor for vacant, foreclosed, and rental
+        properties: from trash-out to move-in ready.
+      </p>
+    </section>
+
+    <section class="cols">
+      <div>
+        <h3>Turnovers and cleanouts</h3>
+        <ul>{CLEANOUTS.map((i) => <li>{i}</li>)}</ul>
+      </div>
+      <div>
+        <h3>Exterior care <span class="via">through Monarch Pro Wash</span></h3>
+        <ul>{EXTERIOR.map((i) => <li>{i}</li>)}</ul>
+      </div>
+    </section>
+
+    <section class="how">
+      <h3>How we work</h3>
+      <dl>
+        <div>
+          <dt>Photo documentation</dt>
+          <dd>Before and after photos with every job, sent with the invoice.</dd>
+        </div>
+        <div>
+          <dt>Response time</dt>
+          <dd>Bids within 48 hours. Work scheduled within the week.</dd>
+        </div>
+        <div>
+          <dt>Clean invoicing</dt>
+          <dd>Itemised invoices. W-9 and certificate of insurance on request.</dd>
+        </div>
+        <div>
+          <dt>One call</dt>
+          <dd>Cleanout, cleaning and exterior work handled by the same vendor.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="creds">
+      <h3>Credentials</h3>
+      <ul>
+        <li>Fully insured. Certificate of insurance provided on request.</li>
+        <li>Owner-operated by Richard Prins Jr., with more than fifteen years in commercial and residential property work.</li>
+        <li>Idaho LLC: Monarch Property Services, LLC.</li>
+      </ul>
+    </section>
+
+    <section class="area">
+      <h3>Service area</h3>
+      <p>{TOWNS.join(" · ")}</p>
+    </section>
+
+    <footer class="foot">
+      <p class="cta">To add us as a vendor or request a bid:</p>
+      <p class="line">
+        <strong>Richard Prins Jr.</strong>, Owner
+        <span class="dot">·</span><a href={`tel:${TEL}`}>{PHONE}</a>
+        <span class="dot">·</span><a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+      </p>
+      <p class="legal">Monarch Property Services, LLC · Boise, Idaho</p>
+    </footer>
+  </main>
+
+  <p class="print-hint">
+    <button type="button" onclick="window.print()">Print or save as PDF</button>
+    This page is built to print as one US Letter sheet.
+  </p>
+</body>
+</html>
+
+<style is:global>
+  :root {
+    --ink: #1b2a36;
+    --ink-soft: #46586a;
+    --rule: #d8e0e6;
+    --accent: #e85c2b;
+    --navy: #0e2a3f;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: #eef2f5;
+    color: var(--ink);
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 10.2pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* The sheet itself is a fixed Letter page so the screen view and the print
+     are the same object rather than two layouts to keep in step. */
+  .sheet {
+    width: 8.5in;
+    min-height: 11in;
+    margin: 24px auto;
+    padding: 0.55in 0.6in 0.5in;
+    background: #fff;
+    box-shadow: 0 2px 18px rgba(0, 0, 0, 0.12);
+  }
+
+  h1, h2, h3 {
+    font-family: "Oswald", system-ui, sans-serif;
+    font-weight: 600;
+    color: var(--navy);
+    margin: 0;
+    letter-spacing: 0.01em;
+  }
+
+  .head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 1rem; padding-bottom: 10px; border-bottom: 2px solid var(--navy);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand img { display: block; }
+  .brand h1 { font-size: 20pt; line-height: 1.05; text-transform: uppercase; }
+  .sub {
+    margin: 2px 0 0; font-size: 8pt; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-soft);
+  }
+  .contact-top {
+    display: flex; flex-direction: column; align-items: flex-end;
+    gap: 1px; font-size: 9pt; color: var(--ink-soft); text-align: right;
+  }
+  .contact-top a { color: var(--ink-soft); text-decoration: none; }
+
+  .lede { margin: 16px 0 4px; }
+  .lede h2 {
+    font-size: 15pt; line-height: 1.22; max-width: 6.6in;
+    border-left: 3px solid var(--accent); padding-left: 11px;
+  }
+  .lede p { margin: 7px 0 0 14px; max-width: 6.4in; color: var(--ink-soft); }
+
+  h3 {
+    font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.07em;
+    margin-bottom: 6px; padding-bottom: 3px; border-bottom: 1px solid var(--rule);
+  }
+  .via {
+    font-family: "Inter", system-ui, sans-serif; font-weight: 400;
+    font-size: 8pt; text-transform: none; letter-spacing: 0;
+    color: var(--ink-soft);
+  }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 18px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  .cols li, .creds li {
+    position: relative; padding-left: 13px; margin-bottom: 4px;
+  }
+  .cols li::before, .creds li::before {
+    content: ""; position: absolute; left: 0; top: 0.52em;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+  }
+
+  .how { margin-top: 18px; }
+  .how dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; margin: 0; }
+  .how dt { font-weight: 600; color: var(--navy); }
+  .how dd { margin: 0; color: var(--ink-soft); }
+
+  .creds { margin-top: 18px; }
+  .area { margin-top: 18px; }
+  .area p { margin: 0; color: var(--ink-soft); }
+
+  .foot {
+    margin-top: 22px; padding-top: 11px; border-top: 2px solid var(--navy);
+  }
+  .cta { margin: 0 0 3px; font-size: 9pt; color: var(--ink-soft); }
+  .line { margin: 0; font-size: 11pt; }
+  .line a { color: var(--navy); text-decoration: none; font-weight: 600; }
+  .dot { color: var(--rule); margin: 0 7px; }
+  .legal { margin: 5px 0 0; font-size: 8.5pt; color: var(--ink-soft); }
+
+  .print-hint {
+    max-width: 8.5in; margin: 0 auto 36px; text-align: center;
+    font-size: 13px; color: #5b6b78;
+  }
+  .print-hint button {
+    display: block; margin: 0 auto 8px; padding: 9px 18px; border: 0;
+    border-radius: 6px; background: var(--accent); color: #fff;
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+
+  @page { size: letter portrait; margin: 0; }
+
+  @media print {
+    body { background: #fff; }
+    .sheet { margin: 0; box-shadow: none; width: auto; min-height: 0; }
+    .print-hint { display: none; }
+  }
+</style>
