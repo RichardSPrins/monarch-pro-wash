@@ -44,6 +44,12 @@ const addr = [business.address, [business.city, business.state].filter(Boolean).
             {legal.filter((l) => l.href).map((l) => <a href={l.href} class="fbm-link no-underline">{l.label}</a>)}
           </div>
           <span>© {year} {business.businessName}. All rights reserved.</span>
+          {/* The parent company. Monarch Pro Wash is the flagship public brand;
+              Property Services is the umbrella the LLC trades under, so it is
+              named once here rather than competing for attention anywhere else. */}
+          <span>
+            A <a href="/property-services" class="fbm-link no-underline">Monarch Property Services</a> company
+          </span>
         </div>
       </div>
 
