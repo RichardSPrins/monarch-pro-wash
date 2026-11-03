@@ -229,7 +229,8 @@ export function createServiceSchema(
     name: string;
     description?: string;
     serviceType?: string;
-    areaServed?: string;
+    /** One town, or every town the service is offered in. */
+    areaServed?: string | string[];
     url?: string;
   },
   business: BusinessData,
@@ -242,9 +243,13 @@ export function createServiceSchema(
     description: service.description,
     serviceType: service.serviceType,
     url: service.url,
-    areaServed: service.areaServed
-      ? { "@type": "City", name: service.areaServed }
-      : undefined,
+    // An answer engine matching "roof cleaning in Meridian" needs Meridian in
+    // here, so this takes the whole coverage list rather than a single city.
+    areaServed: Array.isArray(service.areaServed)
+      ? service.areaServed.map((name) => ({ "@type": "City" as const, name }))
+      : service.areaServed
+        ? { "@type": "City", name: service.areaServed }
+        : undefined,
     provider: {
       "@type": "LocalBusiness",
       name: business.businessName,

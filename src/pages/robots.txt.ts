@@ -24,6 +24,8 @@ const robotsTxt = (sitemapURL: URL) => `User-agent: *
 Allow: /
 ${DISALLOWED.map((p) => `Disallow: ${p}`).join("\n")}
 
+# Plain-language site map for answer engines (llmstxt.org).
+# LLM-friendly: ${new URL("llms.txt", sitemapURL).href}
 Sitemap: ${sitemapURL.href}
 `;
 
