@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig, envField } from 'astro/config';
+import { defineConfig, envField, memoryCache } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import markdoc from '@astrojs/markdoc';
 import icon from 'astro-icon';
@@ -29,6 +29,22 @@ const SITE = SITE_URL || (isDev ? 'http://localhost:4321' : PROD_SITE);
 // https://astro.build/config
 export default defineConfig({
   output: 'server',
+
+  // EmDash calls cache.set() on its content queries, and with no provider
+  // configured every one of those was a no-op: Astro logs "`cache.set()` was
+  // called but caching is not enabled" and re-runs the query. On this site
+  // that is expensive, because D1 is bound `remote: true`, so in dev every
+  // query is a round trip from the laptop to Cloudflare. Pages scale directly
+  // with how many they make: /property-services queries nothing and serves in
+  // 0.05s, the homepage makes many and takes 10s.
+  //
+  // In production the Worker sits next to D1 and the same page is ~1.2s, so
+  // this is mainly a developer-experience fix, but it reduces duplicate
+  // queries in production too. EmDash owns invalidation (see its object-cache
+  // namespaces and invalidateTermCache), so a CMS edit is not stranded behind
+  // a stale entry.
+  cache: { provider: memoryCache() },
+
   adapter: cloudflare(),
 
   site: SITE,

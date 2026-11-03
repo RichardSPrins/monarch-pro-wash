@@ -17,7 +17,8 @@ import ServicePageRail from "@/components/layout/ServicePageRail.astro";
 import { getServices, getServiceAreas, getPage } from "@/lib/content";
 import { getSiaQuiz } from "@/lib/siaQuizzes";
 import { hasSiaPages } from "@/config/launchScope";
-import { createFAQSchema } from "@/lib/schema";
+import { createFAQSchema, createServiceSchema } from "@/lib/schema";
+import { getBusinessData, getSiteData } from "@/lib/utils";
 import { faqsForSections } from "@/lib/faqSchema";
 import {
   PROCESS_STEPS,
@@ -158,6 +159,30 @@ const sections = rawSections.map((s: any) =>
 // These pages emitted no page-level structured data at all. Describe the FAQs
 // they render, matching the visible accordion.
 const pageSchemas: any[] = [];
+
+// A Service node per town, not just per service.
+//
+// These 40 pages already carried LocalBusiness and FAQPage but described no
+// service, so the most specific pages on the site, the ones that exist purely
+// to say "this work, in this town", were the ones not saying it in a form a
+// machine reads. areaServed is the single town rather than the whole coverage
+// list: that is the entire point of the page, and a node claiming all
+// thirteen would make forty identical claims instead of forty specific ones.
+if (service && area) {
+  pageSchemas.push(
+    createServiceSchema(
+      {
+        name: `${service.data.title} in ${area.data.city}, ID`,
+        description: service.data.description ?? undefined,
+        serviceType: service.data.title,
+        areaServed: area.data.city,
+        url: new URL(Astro.url.pathname, Astro.site).toString(),
+      },
+      await getBusinessData(),
+      getSiteData(),
+    ),
+  );
+}
 const renderedFaqs = await faqsForSections(sections);
 if (renderedFaqs) pageSchemas.push(createFAQSchema(renderedFaqs));
 
