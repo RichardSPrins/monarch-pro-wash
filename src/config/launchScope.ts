@@ -27,7 +27,10 @@
  *   asphalt-sealing ......... needs a sealcoat rig
  *   surface-treatment ....... folds into the sealing line; revisit later
  *   sprinkler-blowouts ...... seasonal, parked per gbp-service-categories.md
- *   christmas-lights ........ seasonal, parked per gbp-service-categories.md
+ *   christmas-lights ........ seasonal, parked per gbp-service-categories.md.
+ *                             When this is unparked, see the draw-on-photo
+ *                             quoting idea in docs/lead-capture.md: most of
+ *                             the upload plumbing already exists.
  *
  * NOTE: `concrete-sealing-staining` is published pending confirmation that
  * sealing does not require Idaho contractor registration.

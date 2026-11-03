@@ -294,9 +294,105 @@ Roughly in the order they are worth doing.
    CMS config rather than code. The magnets collection is the half of this that
    already exists.
 6. **`/resources` hub** collecting every tool and download. The footer Resources
-   group already links the estimator.
+   group already links the estimator. **Built 2026-10-22.**
 7. **Chatbot / other channels.** Post the normalized shape with its own `source`
    and it flows through unchanged. No new CRM code.
+8. **Draw-on-photo Christmas light quoting.** Own section below. Blocked on the
+   service launching, not on the build.
+
+---
+
+## Draw-on-photo Christmas light quoting — IDEA, NOT SCHEDULED
+
+Richard's note, 2026-11-02. Recorded here so it surfaces when the service
+launches rather than living in a chat log.
+
+**The idea.** A visitor uploads a photo of each side of the house, draws on each
+photo WHERE they want lights, picks the type, colour and whether it is a
+seasonal install or a permanent system, and gets a **general** quote straight
+away.
+
+### Why it is worth building
+
+Christmas light quoting is the worst fit for a phone call of anything Monarch
+sells. The customer cannot describe a roofline, and the installer cannot price
+one without seeing it, so every job needs a site visit before a number exists.
+A drawn line on a photo collapses that into one step, at the exact moment the
+customer is excited about it, in a season where the booking window is weeks
+long and competitors are quoting slowly.
+
+It is also the only service where the customer knows precisely what they want
+and has no vocabulary for it. Drawing is the right input.
+
+### Hard dependency
+
+`christmas-lights` is **parked** in `src/config/launchScope.ts`. Nothing here
+ships before the service does, and nothing about it should appear on the site
+until then. See the parked list and the note in that file.
+
+### Most of the plumbing already exists
+
+Built for `/photo-quote` in October 2026 and reusable as-is:
+
+- `POST /api/photo-upload` — multipart, image-only allowlist, size and count
+  caps, per-IP rate limiting in KV, honeypot.
+- R2 storage under `quote-photos/`, unguessable keys, 90-day lifecycle rule.
+- `GET /photos/<key>` — key-shape validation, private cache, noindex.
+- Client-side downscale to 1600px before upload.
+- The lead path: photo URLs ride into Zolato as `custom_fields`.
+
+What is genuinely new is the **drawing layer** and the **estimate model**.
+
+### What "AI powered" would and would not do
+
+Worth being precise, because the useful version is smaller than it sounds.
+
+The quote does **not** need AI. Once the customer has drawn the run, the length
+is known in pixels, and a reference of known size in frame (a standard door, a
+garage door, a brick course) converts that to feet. That is arithmetic, and it
+is the same shape as `estimatorPricing.ts` already is: a transparent model, not
+external data.
+
+Where a model genuinely helps:
+
+1. **Snapping the drawn line to the roofline**, so a shaky finger-drawn path
+   becomes a clean gutter edge. This is the single biggest usability win.
+2. **Proposing the runs automatically** from the photo, for the customer to
+   accept or adjust. Faster, and it shows the product working.
+3. **Scale estimation** from recognised fixed-size features, removing the need
+   to ask the customer to measure anything.
+
+A render of the house WITH the lights on would convert hard, but it is a
+different and much larger build, and a render that flatters the result is a
+promise about appearance. Treat it as separate.
+
+### Constraints that already apply
+
+- **It is a general quote, never a price.** Same contract as `/estimate`: a
+  non-binding range, confirmed on site. The Terms page already covers this and
+  the wording should match, not improvise.
+- **No prices on the page itself**, per the standing site rule. The tool
+  returns a range; the page does not advertise figures.
+- **Photos of houses.** Everything in the privacy policy about `/photo-quote`
+  applies: private serving route, 90-day deletion, disclosed retention.
+- **Seasonal.** Useful roughly September to December. A tool that is dead eight
+  months of the year should either be hidden out of season or framed as
+  early-bird booking, which is also when the list-building value is highest.
+- Permanent track systems and seasonal installs are different products with
+  different economics. The model needs both, and the page needs to make the
+  difference obvious.
+
+### Rough order, when the service launches
+
+1. Unpark `christmas-lights`, build the service page, confirm the pricing model
+   in Zolato.
+2. Static version first: upload photos, draw runs, pick options, submit. The
+   quote arrives by reply rather than instantly. This proves the input is
+   usable and gathers real drawings.
+3. Add the instant range off a transparent model once those drawings show what
+   people actually ask for.
+4. Add snapping and auto-proposal last. They are polish on a flow that has to
+   work without them.
 
 ---
 
