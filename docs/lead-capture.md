@@ -48,6 +48,79 @@ posts straight to Zolato and never touches `/api/lead`. The local fallback form
 renders only if the embed fails to load, and *that* one does use the endpoint.
 So a contact-page lead can arrive by either route depending on the embed.
 
+Since Nov 2026 that exception matters far more than it used to. See **Brands**
+below: the embed is the only surface on this site that can attribute a lead to a
+brand at all.
+
+---
+
+## Brands (Zolato, Nov 2026)
+
+Monarch Property Services, LLC is the main company. **Monarch Pro Wash is a
+brand under it.** Estimates, invoices, emails and texts go out under the brand;
+texts still come from the one business number.
+
+**A lead can only be attributed to a brand by arriving through a brand-specific
+Lead Intake form** (Settings -> Lead Intake -> pick the brand -> its own form
+link, embed code and QR code). Leads from such a form are tagged to that brand
+automatically.
+
+**The public Leads API cannot carry a brand.** Established two ways on
+2026-11-03:
+
+- Probing `POST /api/public/v1/leads` with `brand`, `brand_id` and `form_id`
+  each returns `422 "unknown field - put extra data in custom_fields"`. Sending
+  an otherwise-incomplete body returns 422 and creates **no lead**, which is the
+  safe way to test this contract without littering the CRM.
+- Confirmed by Zolato: **API keys carry no brand binding.** A key belongs to one
+  business and nothing finer.
+
+So the two routes in the table above now diverge:
+
+| Route | Surfaces | Brand attribution |
+|---|---|---|
+| Zolato intake embed | contact page | **Automatic**, by Zolato |
+| `/api/lead` -> public API | everything else: 3 magnets, estimator, photo quote, triage quiz, seasonal reminders, hero and section forms, newsletter | **None.** `Brand` is only a `custom_fields` line in the lead's first note |
+
+### The workflow-scoping trap
+
+Each Zolato automation has a "Runs for" box. Setting **new-lead follow-ups** to
+"Monarch Pro Wash only" risks silence for every API-path lead, because brand is
+null at intake. A job's brand binding happens later and does not help an
+automation that fires on lead creation. Someone who downloads a driveway guide
+would get nothing, or worse, fall through to a Property Services workflow
+written for property-management clients.
+
+Open question for Zolato: does "Runs for" treat an unbranded API lead as the
+main company, as any brand, or as none? Until that is answered, scope only
+later-stage automations to the brand.
+
+**Workaround, Zolato-side:** `/api/lead` already sends `Brand: Monarch Pro Wash`
+as a custom field, so an automation reading that field can set the brand at
+intake and bring all the API surfaces into the brand.
+
+### An unbranded form speaks as the legal entity
+
+The pre-Brands contact form reported `brand: null`, and Zolato falls back to the
+**legal entity name** for an unbranded form. The practical effect was the quote
+form on a Monarch Pro Wash site introducing itself as "Monarch Property
+Services, LLC", including in the SMS and email consent checkboxes the visitor
+ticked. That is the consent record naming a different sender than the one who
+would actually text them.
+
+Swapped to the Pro Wash brand form `R0fpqk_qsFrbJb6UH0VEPNyh` on 2026-11-03
+(`scripts/pages/rebrand-contact-embed.mjs`). The form id is **not** an env var:
+it lives in the `contact` page's CMS row and in `CONTACT_EMBED` in
+`scripts/copy-prose.mjs`. `ZOLATO_API_KEY` was unaffected.
+
+**Auditing which brand a form speaks as:** `GET
+https://zolato.ai/api/intake/form/<token>` needs no auth and returns
+`business_name`, `brand`, the field list and both consent strings. Fastest way
+to check a form before shipping it.
+
+Our own consent constant (`src/content/copy/consent.ts`) names Monarch Pro Wash
+and is correct, so the `/api/lead` path needs no consent change.
+
 ---
 
 ## The contract: `POST /api/lead`
