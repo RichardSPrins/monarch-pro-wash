@@ -30,7 +30,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   const body = `# Monarch Pro Wash
 
-> Owner-operated exterior cleaning in Boise, Idaho. Licensed and insured.
+> Owner-operated exterior cleaning in Boise, Idaho. Fully insured.
 > The method is matched to the surface, and the price is agreed in writing
 > before work starts.
 

@@ -57,7 +57,7 @@ type Badge = { id: string; label: string; sublabel?: string; icon?: string };
 // Order is deliberate: insurance is the most-named trust gate in the customer
 // research, and owner accountability is the positioning wedge, so they lead.
 const badges = [
-  showInsured && { id: 'insured', label: 'Licensed & Insured', icon: ICONS.shield },
+  showInsured && { id: 'insured', label: 'Fully Insured', icon: ICONS.shield },
   showOwnerOperated && { id: 'owner', label: 'Owner-Operated', icon: ICONS.user },
   tradeYears && { id: 'trades', label: `${tradeYears}+ Years in the Trades`, icon: ICONS.wrench },
   showFreeQuotes && { id: 'quotes', label: 'Free Quotes', icon: ICONS.doc },

@@ -17,9 +17,13 @@
  * Specifics read as real, adjectives read as marketing.
  *
  * TRUE CLAIMS (binding — see docs and the vault foundation doc)
- * - Licensed and insured. Confirmed by Richard on 2026-10-18; the earlier
- *   insured-only wording is gone. If that status changes, this file and
- *   TrustBarBadges are the two places to change it back.
+ * - INSURED, NOT LICENSED. "Fully insured" is the only form to use. Idaho's
+ *   contractor registration covers construction, remodeling and improvement
+ *   work; exterior cleaning does not fall under it at any job value, so there
+ *   is no licence to claim and claiming one is a false credential.
+ *   Settled by Richard on 2026-11-03, reversing the 2026-10-18 direction.
+ *   This has now flipped twice: see docs/decisions/0002-insured-not-licensed.md
+ *   before changing it a third time.
  * - Founded 2026. No operating history, no "serving since", no years-in-business.
  * - "Fifteen years" is the OWNER'S trades background BEFORE Monarch existed.
  *   Never "fifteen years cleaning Boise exteriors".
@@ -141,8 +145,8 @@ export const WHY_HEADINGS = [
  */
 export const WHY_ITEMS = [
   {
-    title: "Licensed, insured, and the owner does the work",
-    body: "The person who quotes your job is the person who shows up to do it. Licensed and insured, with proof any time you want to see it. No subcontractors and no call center.",
+    title: "Fully insured, and the owner does the work",
+    body: "The person who quotes your job is the person who shows up to do it. Fully insured, with proof any time you want to see it. No subcontractors and no call center.",
   },
   {
     title: "Your property looks cared for again",

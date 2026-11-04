@@ -210,8 +210,8 @@ when something cannot be fixed.
 ## 7. Key messages
 
 - **Homepage H1:** "Pressure Washing & Exterior Cleaning in Boise, ==Done Right the First Time=="
-- **Homepage eyebrow:** "Boise & the Treasure Valley · Licensed, Insured & Owner-Operated"
-- **Homepage trust badges:** Same Day Estimates · Licensed & Insured · Commercial & Residential
+- **Homepage eyebrow:** "Boise & the Treasure Valley · Fully Insured & Owner-Operated"
+- **Homepage trust badges:** Same Day Estimates · Fully Insured · Commercial & Residential
 - **Primary CTA, site-wide:** "Get My Free Quote"
 - **Secondary CTA:** "Try the Instant Estimator"
 
@@ -221,7 +221,7 @@ when something cannot be fixed.
 2. "Ready for a cleaner property?" / "One clear price up front, no obligation, and the owner on site."
 3. "Let's get your property looking right" / "Free quote, clear price, and no pressure to book."
 
-**Why-Monarch pillars:** Licensed, insured, and the owner does the work · Your
+**Why-Monarch pillars:** Fully insured, and the owner does the work · Your
 property looks cared for again · Fifteen years in the trades · Soft wash, not
 just power wash · One call for the whole property.
 
@@ -276,7 +276,7 @@ contact within 72 hours.
 > "Outside those towns? Ask anyway. If we are already working nearby that week, we can usually fit you in."
 
 **Why-item body**, as an example of specifics over adjectives:
-> "The person who quotes your job is the person who shows up to do it. Licensed and insured, with proof any time you want to see it. No subcontractors and no call center."
+> "The person who quotes your job is the person who shows up to do it. Fully insured, with proof any time you want to see it. No subcontractors and no call center."
 
 **Glossary entry**, as an example of the explanatory register:
 > "Spalling. Concrete flaking or popping off in thin layers, usually from water freezing inside the surface and expanding. Cleaning reveals it. Cleaning does not cause it, and no amount of washing repairs it."
@@ -312,11 +312,19 @@ Explicitly rejected:
 
 ## 12. Other brand decisions
 
-**Licensed and insured. Settled 2026-10-27.** Richard confirmed licensing is
-handled. The site, the Terms page, the capability sheet and the copy pipeline
-all say "Licensed & Insured" consistently as of that date; an earlier
-insured-only variant was normalised away everywhere. Do not reintroduce
-"Fully Insured" or hedge it.
+**Fully insured, NEVER licensed. Settled 2026-11-03, and this is final.**
+Idaho's contractor registration covers construction, remodeling and improvement
+work. Exterior cleaning does not fall under it at **any** job value, including
+above the $2,000 threshold it is usually quoted with. So there is no licence for
+this work to hold, and "licensed" is a credential that does not exist rather
+than one arriving late. Use **"Fully Insured"**. Offer proof of insurance on
+request. Never write "Licensed", "Licensed & Insured" or a licence number.
+
+This reverses a 2026-10-18 direction (and a 2026-10-27 note in this file) that
+said the opposite, on the premise that the licence was being obtained. It was
+not obtainable. The claim has now flipped twice and 52 pages moved each time, so
+the reasoning lives in `docs/decisions/0002-insured-not-licensed.md` - read it
+before changing this a third time.
 
 **Reviews.** Three testimonials are live, bylined "Sample Review" with the
 disclaimer "Sample reviews, shown while we collect feedback from our first
