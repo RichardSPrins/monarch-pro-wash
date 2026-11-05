@@ -288,9 +288,12 @@ function buildNotes(lead: NormalizedLead): string {
 // validates and names the offending field.
 //
 // Accepted top level (confirmed by probing the endpoint's validation errors):
-//   name, phone, email, address, service, message, source, consent, custom_fields
-// Anything else is rejected with 422, so all our routing detail goes into
-// custom_fields rather than being silently dropped.
+//   name, phone, email, address, service, message, source, brand, consent,
+//   custom_fields
+// Anything else is rejected with 422, so the rest of our routing detail goes
+// into custom_fields rather than being silently dropped. `brand` was added by
+// Zolato on 2026-11-04; probing is how we know, because a 422 names the
+// offending field, and an incomplete body returns 422 without creating a lead.
 //
 // CONSENT. Zolato requires `consent.text` whenever sms or email consent is
 // true: "the exact wording the person agreed to". Every form now renders the
@@ -329,16 +332,45 @@ const ZOLATO_LEADS_URL = "https://zolato.ai/api/public/v1/leads";
  * any property service, so that a pivot or an acquisition has somewhere to sit
  * without renaming anything. Pro Wash stays the flagship public brand. A brand
  * this file has never heard of is therefore passed through rather than
- * rejected: a future site posting `brand: "Some Acquired Co"` should land under
- * its own name on day one, not silently under Pro Wash. KNOWN_BRANDS exists
- * only to normalise casing on the two that exist now.
+ * rejected, so a future site posting `brand: "Some Acquired Co"` is not
+ * silently relabelled as Pro Wash. KNOWN_BRANDS exists only to normalise
+ * casing on the two that exist now.
  *
- * NOTE ON THE WORD "TAG". Zolato's public leads API has no tags field. Its
- * accepted top level is name, phone, email, address, service, message, source,
- * custom_fields and consent, and anything else is refused with a 422. Native
- * CRM tags can only be applied in Zolato itself, so this arrives as a custom
- * field on the lead's first note under "Additional details". Making it a real
- * tag needs a Zolato-side automation reading this field.
+ * What pass-through actually buys, tested 2026-11-04: a brand name that does
+ * not exist in Zolato returns 201 with `brand: null`, so the lead files under
+ * the MAIN COMPANY and the value we sent is kept on its note. It does not
+ * create the brand and does not land under its own name. So the override
+ * preserves the intent for a human to act on; it does not route anything by
+ * itself. A genuinely new brand has to be added in Zolato first.
+ *
+ * HOW IT IS TRANSMITTED. `brand` is a real top-level field, added by Zolato on
+ * 2026-11-04 when Brands shipped. Before that no field existed to carry it and
+ * this travelled as a "Brand" custom field, which was only ever a workaround.
+ *
+ * We send the NAME, not the brand id, for two reasons. It keeps the open-ended
+ * pass-through above meaningful: an id-based map could only ever send brands
+ * enumerated here, so a future site posting an unknown brand would silently
+ * lose it, whereas an unmatched NAME still arrives and Zolato records the value
+ * we sent on the lead's note. And a name is legible in the payload and the
+ * logs. The ids, for reference, from GET /api/public/v1/me:
+ *
+ *   Monarch Property Services, LLC  62ddc91f-5ce1-4ac1-b6fc-f5046edb1560 (main)
+ *   Monarch Pro Wash                5b826eb9-cdd8-4ca2-bfba-5a53b1918e67
+ *
+ * Matching is case-insensitive. A lead sent with NO brand files under the main
+ * company, which is why brandFor() always returns a value rather than omitting
+ * the field: website leads are Pro Wash work and must not land on the LLC.
+ *
+ * WHY THIS MATTERS BEYOND A LABEL. Zolato automations have a "Runs for" box. A
+ * follow-up scoped to "Monarch Pro Wash" only reaches leads that carry the
+ * brand, and the brand has to be set at INTAKE, since the follow-up fires on
+ * lead creation, long before any job exists to bind a brand to. So this field
+ * is what makes brand-scoped follow-ups reach the magnets, the estimator, the
+ * photo quote, the triage quiz and every native form on the site.
+ *
+ * NOTE ON THE WORD "TAG". There is still no tags field. Native CRM tags can
+ * only be applied in Zolato itself, so the internal taxonomy continues to
+ * arrive as a "Tags" custom field on the lead's first note.
  */
 const BRAND_PRO_WASH = "Monarch Pro Wash";
 const KNOWN_BRANDS = [BRAND_PRO_WASH, "Monarch Property Services"] as const;
@@ -450,9 +482,10 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
   }
   put("Submitted from", lead.page);
   put("Lead source", lead.source);
-  // Which of the two trading names this lead belongs to. First in the list
-  // would be nicer, but custom_fields is an object and order is not a contract.
-  put("Brand", brandFor(lead));
+  // Brand is a REAL top-level field as of 2026-11-04 and is set on the payload
+  // below, so it is deliberately not duplicated here as a custom field. It was
+  // one until Zolato shipped support, purely because no field existed to carry
+  // it; see the brand block above.
   // The internal taxonomy (src:, svc:, area:, prop:, temp:, ad:, campaign:)
   // previously reached only the email notification, so the CRM never saw any of
   // it. One line costs one custom field and makes the segmentation visible
@@ -487,6 +520,7 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
     source: import.meta.env.DEV
       ? `[DEV] ${zolatoSource(lead.source)}`
       : zolatoSource(lead.source),
+    brand: brandFor(lead),
   };
 
   // Consent is collected by the disclosure shown next to every form's submit
