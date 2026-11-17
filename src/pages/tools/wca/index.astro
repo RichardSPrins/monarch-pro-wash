@@ -1,0 +1,322 @@
+---
+/**
+ * /tools/wca - the Window Care Assessment tool. Owner only.
+ *
+ * WHAT IT IS. Richard opens this on his phone at a customer's house: contact
+ * details, window counts, ten condition scores with notes and photos, the
+ * services he recommends, then one button that emails the customer their
+ * report and files the assessment in Zolato before he leaves the driveway.
+ *
+ * THE PIN IS CHECKED IN THE WORKER. This page renders the PIN field and
+ * nothing else until the signed cookie verifies, and every /tools/wca/api
+ * route repeats the check for itself. That is not belt and braces: these
+ * routes put files in R2 and send mail from the business domain, so a guard
+ * that only hides the form would leave both open to anyone with devtools.
+ *
+ * NO PRICES. Not here, not on the report, not in the email, not in anything
+ * sent to Zolato. The price is a separate written estimate out of Zolato, and
+ * keeping the two apart is what lets this tool be honest about condition
+ * without it reading as a quote.
+ *
+ * NOT LINKED FROM ANYWHERE. No nav, no footer, no sitemap, no robots.txt entry
+ * (listing it there would advertise it). noindex on the page and on every
+ * route under it.
+ */
+import { getEnv } from "@/lib/wca/env";
+import { readCookie, verifyCookie } from "@/lib/wca/session";
+import { CONSENT_TEXT } from "@/content/copy/consent";
+import { AREA_LABEL, QUICK_AREAS, WINDOW_AREAS } from "@/lib/wca/types";
+
+export const prerender = false;
+
+const env = await getEnv();
+const unlocked = Boolean(env.WCA_PIN) && (await verifyCookie(env.WCA_PIN!, readCookie(Astro.request)));
+const configured = Boolean(env.WCA_PIN);
+
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+const today = new Date().toISOString().slice(0, 10);
+
+const COUNTERS = [
+  { key: "standardIO", label: "Standard, inside and out" },
+  { key: "standardExt", label: "Standard, exterior only" },
+  { key: "large", label: "Large or picture windows" },
+  { key: "upper", label: "Upper-story windows" },
+  { key: "extraPanes", label: "Extra panes (over 2 per window)" },
+  { key: "skylights", label: "Skylights" },
+];
+---
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Window Care Assessment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;600;700&display=swap" />
+  <style>
+    :root {
+      --navy: #0e2a3f; --orange: #e85c2b; --ink: #15202b; --muted: #5b6b78;
+      --rule: #d8dee3; --good: #e1f2f4; --goodfg: #06303a;
+      --watch: #fde9df; --watchfg: #8a3410; --panel: #f4f7f9;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef2f5; color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 16px; }
+    h1, h2, h3, button, .eyebrow { font-family: Oswald, system-ui, sans-serif; letter-spacing: 0.02em; }
+    .wrap { max-width: 44rem; margin: 0 auto; padding: 0 0 6rem; }
+    header.band { background: var(--navy); color: #eef4f8; border-bottom: 4px solid var(--orange); padding: 1rem 1.2rem; }
+    header.band h1 { margin: 0; font-size: 1.3rem; text-transform: uppercase; }
+    header.band .eyebrow { color: var(--orange); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.16em; margin: 0 0 0.2rem; }
+    .card { background: #fff; border: 1px solid var(--rule); border-radius: 6px; margin: 1rem 1.2rem; padding: 1rem 1.1rem; }
+    .card > h2 { margin: 0 0 0.8rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--navy); }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 0.7rem 0 0.25rem; }
+    input[type=text], input[type=email], input[type=tel], input[type=date], input[type=number], select, textarea {
+      width: 100%; font: inherit; font-size: 16px; padding: 0.6rem 0.7rem;
+      border: 1px solid #b9c4cd; border-radius: 4px; background: #fff; color: inherit;
+    }
+    textarea { min-height: 3.2rem; resize: vertical; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.8rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .help { color: var(--muted); font-size: 0.82rem; margin: 0.3rem 0 0; }
+
+    button { font-size: 0.9rem; text-transform: uppercase; border-radius: 4px; cursor: pointer; }
+    .btn { background: var(--navy); color: #fff; border: 0; padding: 0.75rem 1.1rem; }
+    .btn.alt { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+    .btn.warn { background: #fff; color: #8a3410; border: 1px solid #c9793f; }
+    .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+    .btnrow { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+
+    .count { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
+    .count .lbl { font-size: 0.92rem; }
+    .stepper { display: flex; align-items: center; gap: 0.4rem; flex: none; }
+    .stepper button { width: 2.4rem; height: 2.4rem; font-size: 1.2rem; background: #fff; border: 1px solid #b9c4cd; color: var(--navy); }
+    .stepper output { min-width: 2.2rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .area { border-bottom: 1px solid var(--rule); padding: 0.8rem 0; }
+    .area:last-child { border-bottom: 0; }
+    .area .name { font-weight: 700; margin-bottom: 0.45rem; }
+    .ratings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+    .ratings button { padding: 0.7rem 0.2rem; background: #fff; border: 1px solid #b9c4cd; color: var(--ink); font-size: 0.82rem; }
+    .ratings button[aria-pressed=true][data-r=good] { background: var(--good); color: var(--goodfg); border-color: var(--goodfg); font-weight: 700; }
+    .ratings button[aria-pressed=true][data-r=watch] { background: var(--watch); color: var(--watchfg); border-color: var(--watchfg); font-weight: 700; }
+    .ratings button[aria-pressed=true][data-r=needs_care] { background: var(--navy); color: #fff; border-color: var(--navy); font-weight: 700; }
+    .thumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+    .thumb { width: 6.2rem; }
+    .thumb img { width: 100%; height: 4.6rem; object-fit: cover; border: 1px solid var(--rule); border-radius: 3px; background: #eceff1; display: block; }
+    .thumb input { width: 100%; font-size: 12px; padding: 0.25rem; margin-top: 0.2rem; }
+    .thumb .rm { width: 100%; margin-top: 0.2rem; background: #fff; border: 1px solid #c9793f; color: #8a3410; font-size: 0.7rem; padding: 0.2rem; }
+    .thumb .prog { font-size: 0.72rem; color: var(--muted); }
+
+    .svc { border-bottom: 1px solid var(--rule); padding: 0.65rem 0; }
+    .svc .top { display: flex; gap: 0.6rem; align-items: flex-start; }
+    .svc input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: 0.15rem; flex: none; }
+    .svc .nm { font-weight: 700; }
+    .svc .sku { color: var(--muted); font-size: 0.8rem; font-family: ui-monospace, monospace; }
+    .svc .blocked { color: #8a3410; font-size: 0.8rem; }
+    .svc .qty { width: 6rem; }
+    .svc textarea { margin-top: 0.35rem; font-size: 0.86rem; }
+    .advisory { background: var(--panel); border-left: 3px solid var(--orange); padding: 0.6rem 0.8rem; margin-top: 0.6rem; font-size: 0.88rem; }
+
+    .statusbar {
+      position: fixed; left: 0; right: 0; bottom: 0; background: var(--navy); color: #dce7ef;
+      padding: 0.6rem 1.2rem; font-size: 0.82rem; display: flex; justify-content: space-between; gap: 1rem;
+    }
+    .statusbar .ok { color: #9fe0c7; }
+    .statusbar .bad { color: #ffb59a; }
+    .pill { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 99px; font-size: 0.75rem; background: #1d3e56; }
+
+    .consent { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 0.8rem; font-size: 0.86rem; margin-top: 0.8rem; }
+    .consent .box { display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 0.6rem; font-weight: 700; }
+    .consent input { width: 1.3rem; height: 1.3rem; flex: none; }
+    .err { color: #8a3410; font-size: 0.85rem; margin-top: 0.5rem; }
+    dialog { border: 1px solid var(--rule); border-radius: 6px; padding: 1rem; max-width: 32rem; width: 92%; }
+    dialog pre { white-space: pre-wrap; word-break: break-word; font-size: 0.8rem; background: var(--panel); padding: 0.6rem; max-height: 40vh; overflow: auto; }
+    .results li { padding: 0.5rem 0; border-bottom: 1px solid var(--rule); list-style: none; }
+    .results { padding: 0; margin: 0.6rem 0 0; }
+    @media (max-width: 480px) { .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="band">
+    <p class="eyebrow">Monarch Pro Wash</p>
+    <h1>Window Care Assessment</h1>
+  </header>
+
+  {!configured && (
+    <div class="card">
+      <h2>Not set up yet</h2>
+      <p class="muted">The WCA_PIN secret is not set on this Worker, so the tool is locked for everyone. Set it with <code>npx wrangler secret put WCA_PIN</code> and reload.</p>
+    </div>
+  )}
+
+  {configured && !unlocked && (
+    <div class="card" id="gate">
+      <h2>Enter PIN</h2>
+      <label for="pin">PIN</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" autofocus />
+      <div class="btnrow"><button class="btn" id="unlock" type="button">Open</button></div>
+      <p class="err" id="gate-err" hidden></p>
+    </div>
+  )}
+
+  {unlocked && (
+    <div class="wrap" id="tool">
+      <div class="card">
+        <h2>Customer</h2>
+        <div class="grid2">
+          <div><label for="c-name">Name (required)</label><input id="c-name" type="text" autocomplete="off" /></div>
+          <div><label for="c-phone">Phone</label><input id="c-phone" type="tel" autocomplete="off" /></div>
+          <div><label for="c-email">Email</label><input id="c-email" type="email" autocomplete="off" /></div>
+          <div><label for="c-address">Address</label><input id="c-address" type="text" autocomplete="off" /></div>
+          <div><label for="c-stories">Stories</label>
+            <select id="c-stories"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+          </div>
+          <div><label for="c-date">Date</label><input id="c-date" type="date" value={today} /></div>
+        </div>
+        <p class="help">At least one of email or phone is needed.</p>
+
+        <div class="consent">
+          <div>{CONSENT_TEXT}</div>
+          <label class="box"><input id="c-consent" type="checkbox" /> <span>Customer read and agreed</span></label>
+        </div>
+
+        <p class="help">Assessment ID: <span class="pill" id="aid">not saved yet</span></p>
+        <div class="btnrow">
+          <button class="btn alt" id="open-past" type="button">Open past assessment</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Window count</h2>
+        <p class="help">Count windows, not panes. A standard window is one opening with up to 2 panes. Grilles sealed between the glass count as standard. A bay window counts as its separate windows.</p>
+        {COUNTERS.map((c) => (
+          <div class="count">
+            <span class="lbl">{c.label}</span>
+            <span class="stepper">
+              <button type="button" data-step={c.key} data-dir="-1" aria-label={`One fewer ${c.label}`}>&minus;</button>
+              <output id={`n-${c.key}`}>0</output>
+              <button type="button" data-step={c.key} data-dir="1" aria-label={`One more ${c.label}`}>+</button>
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div class="card">
+        <h2>Your windows</h2>
+        {WINDOW_AREAS.map((a) => (
+          <div class="area" data-area={a}>
+            <div class="name">{AREA_LABEL[a]}</div>
+            <div class="ratings">
+              <button type="button" data-r="good" aria-pressed="false">Good</button>
+              <button type="button" data-r="watch" aria-pressed="false">Watch</button>
+              <button type="button" data-r="needs_care" aria-pressed="false">Needs care</button>
+            </div>
+            <label for={`note-${a}`}>Note</label>
+            <textarea id={`note-${a}`} data-note={a}></textarea>
+            <div class="btnrow">
+              <button class="btn alt" type="button" data-addphoto={a}>Add photo</button>
+            </div>
+            <div class="thumbs" data-thumbs={a}></div>
+          </div>
+        ))}
+      </div>
+
+      <div class="card">
+        <h2>Quick look</h2>
+        {QUICK_AREAS.map((a) => (
+          <div class="area" data-area={a}>
+            <div class="name">{AREA_LABEL[a]}</div>
+            <div class="ratings">
+              <button type="button" data-r="good" aria-pressed="false">Good</button>
+              <button type="button" data-r="watch" aria-pressed="false">Watch</button>
+              <button type="button" data-r="needs_care" aria-pressed="false">Needs care</button>
+            </div>
+            <label for={`note-${a}`}>Note</label>
+            <textarea id={`note-${a}`} data-note={a}></textarea>
+            <div class="btnrow">
+              <button class="btn alt" type="button" data-addphoto={a}>Add photo</button>
+            </div>
+            <div class="thumbs" data-thumbs={a}></div>
+          </div>
+        ))}
+      </div>
+
+      <div class="card">
+        <h2>Options</h2>
+        <div class="grid2">
+          <div><label for="o-large">Large or picture windows</label>
+            <select id="o-large"><option value="io">Inside and out</option><option value="ext">Exterior only</option></select></div>
+          <div><label for="o-xpane">Extra panes</label>
+            <select id="o-xpane"><option value="io">Inside and out</option><option value="ext">Exterior only</option></select></div>
+          <div><label for="o-walk">Driveway and front walk</label>
+            <select id="o-walk"><option value="2car">Two-car</option><option value="3car">Three-car</option></select></div>
+          <div><label for="o-roof">Roof square feet</label><input id="o-roof" type="number" min="0" step="50" /></div>
+          <div><label for="o-hw">Hard-water windows</label><input id="o-hw" type="number" min="0" step="1" /></div>
+        </div>
+        <label class="box" style="display:flex;gap:0.6rem;align-items:center;margin-top:0.8rem;font-weight:700">
+          <input id="o-testspot" type="checkbox" style="width:1.3rem;height:1.3rem" /> <span>Test spot done</span>
+        </label>
+        <p class="help">Hard-water spot removal cannot be recommended until a test spot has been done.</p>
+      </div>
+
+      <div class="card">
+        <h2>Recommended services</h2>
+        <div id="svc-list"></div>
+        <div id="advisories"></div>
+      </div>
+
+      <div class="card">
+        <h2>Recommended plan</h2>
+        <select id="plan">
+          <option value="home_care">Home Care plan: house wash, exterior windows and gutters, spring and fall</option>
+          <option value="window_2">Window plan, twice a year</option>
+          <option value="window_4">Window plan, four visits a year</option>
+          <option value="window_12">Window plan, monthly</option>
+          <option value="none">No plan</option>
+        </select>
+        <p class="help" id="plan-note">I re-score your home at every visit so you can see what changed.</p>
+      </div>
+
+      <div class="card">
+        <h2>Finish</h2>
+        <p class="help" id="report-link"></p>
+        <div class="btnrow">
+          <button class="btn" id="btn-preview" type="button">Preview email</button>
+          <button class="btn" id="btn-send" type="button">Send report</button>
+          <button class="btn alt" id="btn-sms" type="button">Text link</button>
+          <button class="btn alt" id="btn-copy" type="button">Copy for Zolato</button>
+        </div>
+        <div class="btnrow">
+          <button class="btn alt" id="btn-sync" type="button">Sync to Zolato</button>
+          <button class="btn alt" id="btn-estimate" type="button">Link Zolato estimate</button>
+          <button class="btn alt" id="btn-unlock" type="button" hidden>Edit after sending</button>
+          <button class="btn warn" id="btn-linkoff" type="button">Turn off report link</button>
+        </div>
+        <p class="err" id="finish-err" hidden></p>
+        <p class="help" id="zolato-line">Zolato connection: checking</p>
+      </div>
+    </div>
+  )}
+
+  {unlocked && (
+    <div class="statusbar">
+      <span id="save-state">Not saved yet</span>
+      <span id="sync-state" class="muted">Zolato: not sent yet</span>
+    </div>
+  )}
+
+  <dialog id="dlg"><div id="dlg-body"></div><div class="btnrow"><button class="btn" id="dlg-close" type="button">Close</button></div></dialog>
+  <input id="filepick" type="file" accept="image/*" capture="environment" hidden />
+
+  <script>
+    // The tool's behaviour, bundled by Astro. It imports the same pure modules
+    // the server uses for the recommendation logic and the clipboard text, so
+    // what the owner sees on screen cannot drift from what gets sent.
+    import "../../../scripts/wca-tool";
+  </script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+---
+/**
+ * The customer's Window Care Report.
+ *
+ * A WEB PAGE, NOT A FILE. The link in the email opens this, because it reads
+ * on a phone in a way a PDF does not and because tapping a photo opens it full
+ * size. The PDF is a thing the customer chooses to make, not the thing they
+ * are sent.
+ *
+ * NO PIN. Access is the token in the URL and nothing else, so this page and
+ * everything under it must never render for a token that is wrong or for an
+ * assessment whose link has been turned off. Both return 404 rather than an
+ * explanation: a 403 would confirm that the token names something real.
+ *
+ * Deliberately NOT MarketingLayout. No site nav, no footer, no dark theme, no
+ * analytics. It is a document about one house, and the rest of the site has no
+ * business on it.
+ *
+ * NO PRICES. Service names and reasons only. The price line below is verbatim
+ * and load-bearing: it is what stops the recommendation list reading as a
+ * quote.
+ */
+import { REPORT_COLORS, PHONE_DISPLAY, WEBSITE_DISPLAY, BUSINESS_NAME } from "@/lib/wca/config";
+import * as db from "@/lib/wca/db";
+import { getEnv } from "@/lib/wca/env";
+import { getRecord } from "@/lib/wca/storage";
+import { TOKEN_RE } from "@/lib/wca/ids";
+import { buildReportView, prettyDate, FOOTER_LINE, MONARCH_STANDARD, PRICE_LINE } from "@/lib/wca/view";
+import type { ScoreRow } from "@/lib/wca/view";
+
+export const prerender = false;
+
+const token = Astro.params.token ?? "";
+const env = await getEnv();
+
+if (!TOKEN_RE.test(token) || !env.DB || !env.MEDIA) return Astro.rewrite("/404");
+
+const row = await db.findByToken(env.DB, token);
+if (!row || row.status === "link_off") return Astro.rewrite("/404");
+
+const record = await getRecord(env.MEDIA, row.id);
+if (!record) return Astro.rewrite("/404");
+
+const view = buildReportView(record);
+
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+const chipClass = (r: ScoreRow["rating"]) =>
+  r === "good" ? "chip good" : r === "watch" ? "chip watch" : r === "needs_care" ? "chip needs" : "chip none";
+---
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Your Window Care Report | {BUSINESS_NAME}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;600;700&display=swap"
+  />
+  <style define:vars={{
+    navy: REPORT_COLORS.navy,
+    orange: REPORT_COLORS.orange,
+    goodBg: REPORT_COLORS.goodBg,
+    goodFg: REPORT_COLORS.goodFg,
+    watchBg: REPORT_COLORS.watchBg,
+    watchFg: REPORT_COLORS.watchFg,
+    needsBg: REPORT_COLORS.needsBg,
+    needsFg: REPORT_COLORS.needsFg,
+  }}>
+    :root { --teal: #2f7f8c; --ink: #15202b; --muted: #5b6b78; --rule: #d8dee3; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: #fff; color: var(--ink);
+      font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45;
+    }
+    .sheet { max-width: 8.5in; margin: 0 auto; }
+    h1, h2, h3, .eyebrow { font-family: Oswald, system-ui, sans-serif; font-weight: 600; letter-spacing: 0.01em; }
+
+    /* Header band. print-color-adjust keeps the navy when it goes to paper;
+       without it most browsers drop the fill and the title vanishes. */
+    .band {
+      background: var(--navy); color: #eef4f8;
+      border-bottom: 5px solid var(--orange);
+      padding: 1.6rem 2rem 1.4rem;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem;
+      print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    }
+    .band .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.78rem; margin: 0 0 0.3rem; }
+    .band h1 { margin: 0; font-size: 2.2rem; line-height: 1.05; text-transform: uppercase; }
+    .who { text-align: right; font-size: 0.9rem; line-height: 1.5; color: #c9d8e3; white-space: pre-line; }
+    .who .id { font-size: 0.78rem; letter-spacing: 0.04em; color: #94aec0; }
+
+    main { padding: 1.6rem 2rem 2rem; }
+    h2 { font-size: 1.12rem; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 0.7rem; color: var(--navy); }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 2.6rem; }
+
+    .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--rule); }
+    .row .label { font-weight: 700; }
+    .row .note, .row .was { color: var(--muted); font-size: 0.86rem; }
+    .chip {
+      flex: none; min-width: 7.2rem; text-align: center;
+      font-family: Oswald, system-ui, sans-serif; font-size: 0.8rem; letter-spacing: 0.07em;
+      text-transform: uppercase; padding: 0.42rem 0.6rem; border-radius: 3px;
+      print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    }
+    /* Lightness carries the meaning, not hue: these stay distinct in greyscale
+       and for anyone who does not separate orange from teal. */
+    .chip.good  { background: var(--goodBg);  color: var(--goodFg); }
+    .chip.watch { background: var(--watchBg); color: var(--watchFg); }
+    .chip.needs { background: var(--needsBg); color: var(--needsFg); }
+    .chip.none  { background: #f2f4f6; color: var(--muted); }
+
+    section { margin-top: 1.8rem; }
+    .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .photos figure { margin: 0; break-inside: avoid; page-break-inside: avoid; }
+    .photos img {
+      width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+      background: #eceff1; border: 1px solid var(--rule); border-radius: 2px; display: block;
+    }
+    .photos figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 0.4rem; }
+
+    .lower { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 2.6rem; align-items: start; }
+    .svc { padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
+    .svc .name { font-weight: 700; }
+    .svc .why { color: var(--muted); font-size: 0.86rem; }
+    .planbox {
+      background: #f1f5f7; border-top: 4px solid var(--orange); padding: 1rem 1.1rem;
+      print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    }
+    .planbox h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+    .planbox .plan { font-weight: 700; margin: 0 0 0.35rem; }
+    .planbox p { margin: 0; }
+
+    .priceline { font-weight: 700; margin: 1.6rem 0 0; }
+    .standard {
+      margin-top: 1rem; border-top: 3px solid var(--teal); background: #f2f7f8;
+      padding: 0.9rem 1.1rem; font-size: 0.94rem;
+      print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    }
+    .standard b { font-family: Oswald, system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.07em; color: var(--navy); }
+    .foot { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-size: 0.85rem; margin-top: 0.9rem; }
+    .foot a { color: inherit; }
+    .updated { color: var(--muted); font-size: 0.85rem; margin: 0.4rem 0 0; }
+
+    .actions { display: flex; gap: 0.6rem; padding: 0 2rem 2rem; }
+    .actions button {
+      font-family: Oswald, system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em;
+      background: var(--navy); color: #fff; border: 0; border-radius: 3px;
+      padding: 0.7rem 1.3rem; font-size: 0.9rem; cursor: pointer;
+    }
+    .actions button[disabled] { opacity: 0.6; cursor: progress; }
+
+    @media (max-width: 760px) {
+      .band { flex-direction: column; padding: 1.2rem 1rem; }
+      .who { text-align: left; }
+      main, .actions { padding-left: 1rem; padding-right: 1rem; }
+      .cols, .lower { grid-template-columns: 1fr; }
+      .photos { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media print {
+      @page { size: letter; margin: 0.5in; }
+      body { font-size: 11.5pt; }
+      .actions, .noprint { display: none !important; }
+      .band { padding: 1rem 1.2rem; }
+      main { padding: 1rem 0 0; }
+      /* Two per row at about 3.4in, uncropped: a cropped photo on paper is a
+         photo the customer cannot check against their own house. */
+      .photos { grid-template-columns: repeat(2, 1fr); gap: 0.35in; }
+      .photos img { width: 3.4in; max-width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
+      .row, .svc, .standard, .planbox, figure { break-inside: avoid; page-break-inside: avoid; }
+      h2 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <header class="band">
+      <div>
+        <p class="eyebrow">Monarch Pro Wash</p>
+        <h1>Your Window Care Report</h1>
+      </div>
+      <div class="who">
+        {view.customerName}{view.address ? `\n${view.address}` : ""}{`\n${prettyDate(view.assessedOn)}`}
+        <div class="id">{view.id}</div>
+      </div>
+    </header>
+
+    <main>
+      <div class="cols">
+        <div>
+          <h2>Your windows</h2>
+          {view.windows.map((r) => (
+            <div class="row">
+              <div>
+                <div class="label">{r.label}</div>
+                {r.note && <div class="note">{r.note}</div>}
+                {r.previousLabel && r.ratingLabel && (
+                  <div class="was">{r.previousLabel} &rarr; {r.ratingLabel}</div>
+                )}
+              </div>
+              <span class={chipClass(r.rating)}>{r.ratingLabel || "Not checked"}</span>
+            </div>
+          ))}
+        </div>
+        <div>
+          <h2>The rest of your home</h2>
+          {view.quickLook.map((r) => (
+            <div class="row">
+              <div>
+                <div class="label">{r.label}</div>
+                {r.note && <div class="note">{r.note}</div>}
+                {r.previousLabel && r.ratingLabel && (
+                  <div class="was">{r.previousLabel} &rarr; {r.ratingLabel}</div>
+                )}
+              </div>
+              <span class={chipClass(r.rating)}>{r.ratingLabel || "Not checked"}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {view.photos.length > 0 && (
+        <section>
+          <h2>What I saw</h2>
+          <div class="photos">
+            {view.photos.map((p) => (
+              <figure>
+                <a href={`/r/${token}/photos/${p.id}.jpg`} target="_blank" rel="noopener">
+                  <img src={`/r/${token}/photos/${p.id}.jpg`} alt={p.display} loading="eager" />
+                </a>
+                <figcaption>{p.display}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="lower">
+        <div>
+          <h2>Recommended services</h2>
+          {view.services.length === 0 && <p>No additional work recommended today.</p>}
+          {view.services.map((s) => (
+            <div class="svc">
+              <div class="name">{s.name}</div>
+              <div class="why">{s.why}</div>
+            </div>
+          ))}
+          {view.advisories.map((a) => (
+            <div class="svc">
+              <div class="name">{a.label}</div>
+              <div class="why">{a.text}</div>
+            </div>
+          ))}
+        </div>
+        <div class="planbox">
+          <h3>Recommended plan</h3>
+          <p class="plan">{view.planLabel}</p>
+          <p>{view.planNote}</p>
+        </div>
+      </section>
+
+      <p class="priceline">{PRICE_LINE}</p>
+
+      <div class="standard">
+        <b>The Monarch Standard</b> {MONARCH_STANDARD}
+      </div>
+
+      <div class="foot">
+        <span>{FOOTER_LINE}</span>
+        <span>{WEBSITE_DISPLAY} &middot; <a href={`tel:+1${PHONE_DISPLAY.replace(/\D/g, "")}`}>{PHONE_DISPLAY}</a></span>
+      </div>
+      {view.isUpdated && view.updatedOn && <p class="updated">Updated {prettyDate(view.updatedOn)}</p>}
+    </main>
+
+    <div class="actions noprint">
+      <button id="pdf" type="button">Save as PDF</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Print only once every photo has decoded.
+     *
+     * Calling window.print() while images are still loading produces a PDF with
+     * grey boxes where the photos should be, and the customer has no way to
+     * tell that is what happened. So the button waits, says so while it waits,
+     * and only then opens the print dialog.
+     */
+    const btn = document.getElementById("pdf") as HTMLButtonElement | null;
+    btn?.addEventListener("click", async () => {
+      const label = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Preparing PDF";
+      const images = Array.from(document.images);
+      await Promise.all(
+        images.map((img) =>
+          img.decode().catch(
+            () =>
+              new Promise<void>((resolve) => {
+                if (img.complete) return resolve();
+                img.addEventListener("load", () => resolve(), { once: true });
+                img.addEventListener("error", () => resolve(), { once: true });
+              }),
+          ),
+        ),
+      );
+      btn.textContent = label;
+      btn.disabled = false;
+      window.print();
+    });
+  </script>
+</body>
+</html>

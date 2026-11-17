@@ -14,6 +14,11 @@
     "seed": "node scripts/build-seed.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "typecheck": "astro check",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "wca:schema": "node scripts/wca/create-schema.mjs",
+    "wca:lifecycle": "node scripts/wca/set-lifecycle.mjs",
+    "wca:prune": "node scripts/wca/prune-expired.mjs",
     "validate": "astro check && astro build && npm run check:contrast",
     "magnets:sync": "node scripts/sync-magnet-options.mjs",
     "deploy": "npm run magnets:sync && astro build && wrangler deploy"
@@ -46,6 +51,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
     "@types/node": "^25.5.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
   }
 }
