@@ -80,6 +80,7 @@ const chipClass = (r: ScoreRow["rating"]) =>
       margin: 0; background: #fff; color: var(--ink);
       font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45;
     }
+    img { max-width: 100%; }
     .sheet { max-width: 8.5in; margin: 0 auto; }
     h1, h2, h3, .eyebrow { font-family: Oswald, system-ui, sans-serif; font-weight: 600; letter-spacing: 0.01em; }
 
@@ -92,14 +93,17 @@ const chipClass = (r: ScoreRow["rating"]) =>
       display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem;
       print-color-adjust: exact; -webkit-print-color-adjust: exact;
     }
-    .band .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.78rem; margin: 0 0 0.3rem; }
+    /* The wordmark in this logo is white, so it reads only against the navy
+       band. Intrinsic size is declared so the band does not reflow while it
+       loads, which matters because the Save as PDF button waits on decode. */
+    .band .mark { display: block; height: 2.5rem; width: auto; margin: 0 0 0.65rem; }
     .band h1 { margin: 0; font-size: 2.2rem; line-height: 1.05; text-transform: uppercase; }
-    .who { text-align: right; font-size: 0.9rem; line-height: 1.5; color: #c9d8e3; white-space: pre-line; }
+    .who { text-align: right; font-size: 0.9rem; line-height: 1.5; color: #c9d8e3; white-space: pre-line; overflow-wrap: anywhere; }
     .who .id { font-size: 0.78rem; letter-spacing: 0.04em; color: #94aec0; }
 
     main { padding: 1.6rem 2rem 2rem; }
     h2 { font-size: 1.12rem; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 0.7rem; color: var(--navy); }
-    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 2.6rem; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.6rem 2.6rem; }
 
     .row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--rule); }
     .row .label { font-weight: 700; }
@@ -118,7 +122,7 @@ const chipClass = (r: ScoreRow["rating"]) =>
     .chip.none  { background: #f2f4f6; color: var(--muted); }
 
     section { margin-top: 1.8rem; }
-    .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
     .photos figure { margin: 0; break-inside: avoid; page-break-inside: avoid; }
     .photos img {
       width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
@@ -126,7 +130,7 @@ const chipClass = (r: ScoreRow["rating"]) =>
     }
     .photos figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 0.4rem; }
 
-    .lower { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 2.6rem; align-items: start; }
+    .lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.6rem 2.6rem; align-items: start; }
     .svc { padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
     .svc .name { font-weight: 700; }
     .svc .why { color: var(--muted); font-size: 0.86rem; }
@@ -162,7 +166,8 @@ const chipClass = (r: ScoreRow["rating"]) =>
       .who { text-align: left; }
       main, .actions { padding-left: 1rem; padding-right: 1rem; }
       .cols, .lower { grid-template-columns: 1fr; }
-      .photos { grid-template-columns: repeat(2, 1fr); }
+      .photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .band .mark { height: 2.1rem; }
     }
 
     @media print {
@@ -173,7 +178,8 @@ const chipClass = (r: ScoreRow["rating"]) =>
       main { padding: 1rem 0 0; }
       /* Two per row at about 3.4in, uncropped: a cropped photo on paper is a
          photo the customer cannot check against their own house. */
-      .photos { grid-template-columns: repeat(2, 1fr); gap: 0.35in; }
+      .band .mark { height: 0.42in; margin-bottom: 0.1in; }
+      .photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35in; }
       .photos img { width: 3.4in; max-width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
       .row, .svc, .standard, .planbox, figure { break-inside: avoid; page-break-inside: avoid; }
       h2 { break-after: avoid; }
@@ -184,7 +190,7 @@ const chipClass = (r: ScoreRow["rating"]) =>
   <div class="sheet">
     <header class="band">
       <div>
-        <p class="eyebrow">Monarch Pro Wash</p>
+        <img class="mark" src="/logo.png" alt="Monarch Pro Wash" width="1200" height="340" />
         <h1>Your Window Care Report</h1>
       </div>
       <div class="who">

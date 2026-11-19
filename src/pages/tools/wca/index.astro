@@ -65,7 +65,8 @@ const COUNTERS = [
       --watch: #fde9df; --watchfg: #8a3410; --panel: #f4f7f9;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #eef2f5; color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 16px; }
+    img, canvas { max-width: 100%; }
+    body { margin: 0; background: #eef2f5; color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 16px; overflow-wrap: break-word; }
     h1, h2, h3, button, .eyebrow { font-family: Oswald, system-ui, sans-serif; letter-spacing: 0.02em; }
     .wrap { max-width: 44rem; margin: 0 auto; padding: 0 0 6rem; }
     header.band { background: var(--navy); color: #eef4f8; border-bottom: 4px solid var(--orange); padding: 1rem 1.2rem; }
@@ -79,9 +80,12 @@ const COUNTERS = [
       border: 1px solid #b9c4cd; border-radius: 4px; background: #fff; color: inherit;
     }
     textarea { min-height: 3.2rem; resize: vertical; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.8rem; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 0.8rem; }
     .muted { color: var(--muted); font-size: 0.85rem; }
     .help { color: var(--muted); font-size: 0.82rem; margin: 0.3rem 0 0; }
+    /* Carries the full report URL, a ~70 character string with nothing to
+       break on. Without this it sets the page width on a phone. */
+    #report-link { overflow-wrap: anywhere; }
 
     button { font-size: 0.9rem; text-transform: uppercase; border-radius: 4px; cursor: pointer; }
     .btn { background: var(--navy); color: #fff; border: 0; padding: 0.75rem 1.1rem; }
@@ -99,7 +103,7 @@ const COUNTERS = [
     .area { border-bottom: 1px solid var(--rule); padding: 0.8rem 0; }
     .area:last-child { border-bottom: 0; }
     .area .name { font-weight: 700; margin-bottom: 0.45rem; }
-    .ratings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+    .ratings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
     .ratings button { padding: 0.7rem 0.2rem; background: #fff; border: 1px solid #b9c4cd; color: var(--ink); font-size: 0.82rem; }
     .ratings button[aria-pressed=true][data-r=good] { background: var(--good); color: var(--goodfg); border-color: var(--goodfg); font-weight: 700; }
     .ratings button[aria-pressed=true][data-r=watch] { background: var(--watch); color: var(--watchfg); border-color: var(--watchfg); font-weight: 700; }
@@ -115,7 +119,7 @@ const COUNTERS = [
     .svc .top { display: flex; gap: 0.6rem; align-items: flex-start; }
     .svc input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: 0.15rem; flex: none; }
     .svc .nm { font-weight: 700; }
-    .svc .sku { color: var(--muted); font-size: 0.8rem; font-family: ui-monospace, monospace; }
+    .svc .sku { color: var(--muted); font-size: 0.8rem; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
     .svc .blocked { color: #8a3410; font-size: 0.8rem; }
     .svc .qty { width: 6rem; }
     .svc textarea { margin-top: 0.35rem; font-size: 0.86rem; }
@@ -123,8 +127,10 @@ const COUNTERS = [
 
     .statusbar {
       position: fixed; left: 0; right: 0; bottom: 0; background: var(--navy); color: #dce7ef;
-      padding: 0.6rem 1.2rem; font-size: 0.82rem; display: flex; justify-content: space-between; gap: 1rem;
+      padding: 0.6rem 1.2rem; font-size: 0.82rem; display: flex; justify-content: space-between;
+      gap: 0.4rem 1rem; flex-wrap: wrap;
     }
+    .statusbar > * { min-width: 0; overflow-wrap: anywhere; }
     .statusbar .ok { color: #9fe0c7; }
     .statusbar .bad { color: #ffb59a; }
     .pill { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 99px; font-size: 0.75rem; background: #1d3e56; }
@@ -133,8 +139,10 @@ const COUNTERS = [
     .consent .box { display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 0.6rem; font-weight: 700; }
     .consent input { width: 1.3rem; height: 1.3rem; flex: none; }
     .err { color: #8a3410; font-size: 0.85rem; margin-top: 0.5rem; }
-    dialog { border: 1px solid var(--rule); border-radius: 6px; padding: 1rem; max-width: 32rem; width: 92%; }
-    dialog pre { white-space: pre-wrap; word-break: break-word; font-size: 0.8rem; background: var(--panel); padding: 0.6rem; max-height: 40vh; overflow: auto; }
+    dialog { border: 1px solid var(--rule); border-radius: 6px; padding: 1rem;
+      width: min(32rem, calc(100vw - 1.5rem)); max-width: none; }
+    dialog img { max-width: 100%; height: auto; }
+    dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; background: var(--panel); padding: 0.6rem; max-height: 40vh; overflow: auto; }
     .results li { padding: 0.5rem 0; border-bottom: 1px solid var(--rule); list-style: none; }
     .results { padding: 0; margin: 0.6rem 0 0; }
     @media (max-width: 480px) { .grid2 { grid-template-columns: 1fr; } }
