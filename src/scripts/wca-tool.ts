@@ -679,6 +679,10 @@ if (tool) {
     }
 
     serverStatus = "sent";
+    // Mark the local copy too. Without this the boot guard below sees a
+    // draft and restores this customer onto the screen at the next house.
+    state.status = "sent";
+    stash();
     unlockedForEdit = false;
     setSaved("Sent and locked", "ok");
     renderReportLink();
@@ -991,6 +995,52 @@ if (tool) {
     renderAll();
   }
 
+  /* ----------------------------------------------------------- start over */
+
+  /**
+   * Return the screen to a blank assessment.
+   *
+   * The server copy is untouched: anything already saved keeps its row, its
+   * report token and its photos, and stays reachable through the search on
+   * the finish card. This clears only what is in front of the owner, which
+   * is what matters when the next house is a different customer.
+   */
+  function resetAll() {
+    window.clearTimeout(saveTimer);
+    state = blank();
+    reportUrl = "";
+    serverStatus = "draft";
+    syncStatus = "not_sent";
+    syncError = null;
+    carriedCustomerId = null;
+    pendingArea = null;
+    planTouched = false;
+    unlockedForEdit = false;
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* nothing to clear */
+    }
+    clearErr();
+    setSaved("New assessment. Not saved yet");
+    renderAll();
+    window.scrollTo({ top: 0 });
+  }
+
+  $("btn-new").addEventListener("click", () => {
+    const hasWork =
+      state.customer.name.trim() !== "" || state.photos.length > 0 || state.selected.length > 0;
+    // A sent assessment is already safe on the server, so clearing it costs
+    // nothing and needs no warning. An unsent one does.
+    if (hasWork && state.status !== "sent") {
+      const ok = window.confirm(
+        "Start a new assessment? Anything on this screen that has not been sent will be cleared.",
+      );
+      if (!ok) return;
+    }
+    resetAll();
+  });
+
   /* ----------------------------------------------------------------- boot */
 
   try {
@@ -998,8 +1048,13 @@ if (tool) {
     if (raw) {
       const draft = JSON.parse(raw) as Assessment;
       // Only restore a draft that was never finished. A sent one lives on the
-      // server and a stale local copy would quietly undo an edit made elsewhere.
-      if (draft?.version === 1 && draft.status === "draft") state = { ...blank(), ...draft };
+      // server, and carrying it forward would put the last customer's details
+      // on the screen at the next house.
+      if (draft?.version === 1 && draft.status === "draft") {
+        state = { ...blank(), ...draft };
+      } else {
+        localStorage.removeItem(DRAFT_KEY);
+      }
     }
   } catch {
     /* a corrupt draft is not worth failing the page over */

@@ -27,6 +27,7 @@ import { getRecord } from "@/lib/wca/storage";
 import { TOKEN_RE } from "@/lib/wca/ids";
 import { buildReportView, prettyDate, FOOTER_LINE, MONARCH_STANDARD, PRICE_LINE } from "@/lib/wca/view";
 import type { ScoreRow } from "@/lib/wca/view";
+import { getBusinessData } from "@/lib/utils";
 
 export const prerender = false;
 
@@ -42,6 +43,14 @@ const record = await getRecord(env.MEDIA, row.id);
 if (!record) return Astro.rewrite("/404");
 
 const view = buildReportView(record);
+
+// The logo comes from EmDash SiteSettings, the same source the site header
+// reads, so changing it in the CMS changes it here and nothing in this repo
+// has to be touched. The stored mark is the dark-background variant: its
+// wordmark is pure white, which is why it goes on the navy band and would be
+// invisible anywhere else on this page. getBusinessData swallows its own
+// errors and returns no logo, so the eyebrow below is a real fallback.
+const logo = (await getBusinessData()).logo;
 
 Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
 Astro.response.headers.set("Cache-Control", "private, no-store");
@@ -93,6 +102,7 @@ const chipClass = (r: ScoreRow["rating"]) =>
       display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem;
       print-color-adjust: exact; -webkit-print-color-adjust: exact;
     }
+    .band .eyebrow { color: var(--orange); text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.78rem; margin: 0 0 0.3rem; }
     /* The wordmark in this logo is white, so it reads only against the navy
        band. Intrinsic size is declared so the band does not reflow while it
        loads, which matters because the Save as PDF button waits on decode. */
@@ -190,7 +200,19 @@ const chipClass = (r: ScoreRow["rating"]) =>
   <div class="sheet">
     <header class="band">
       <div>
-        <img class="mark" src="/logo.png" alt="Monarch Pro Wash" width="1200" height="340" />
+        {logo ? (
+          <img
+            class="mark"
+            src={logo.url}
+            alt={logo.alt}
+            width={logo.width}
+            height={logo.height}
+            loading="eager"
+            decoding="async"
+          />
+        ) : (
+          <p class="eyebrow">{BUSINESS_NAME}</p>
+        )}
         <h1>Your Window Care Report</h1>
       </div>
       <div class="who">
