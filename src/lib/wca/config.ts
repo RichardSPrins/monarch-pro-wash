@@ -62,25 +62,42 @@ export const offerRescreen = false;
 /**
  * Email sender. Reply-to comes from the WCA_REPLY_TO secret, never hardcoded.
  *
- * A SENDING SUBDOMAIN, NOT THE APEX, and this is a deliberate change from the
- * brief's `reports@monarchprowashidaho.com`.
+ * A dedicated sending subdomain, kept apart from everything else that sends
+ * mail for this business:
  *
- * The apex already carries Zoho's SPF record, and a domain may have exactly
- * one. Onboarding the apex to Resend therefore means editing the live record
- * that delivers the business's actual mail, which is the one DNS change this
- * zone is under standing instruction not to make (see wrangler.jsonc, and
- * reference_monarch_domain_email). Resend puts its SPF on `send.` instead, so
- * the two never touch.
+ *   monarchprowashidaho.com            Zoho mailboxes, person to person.
+ *                                      Carries NO sending records at all.
+ *   marketing.monarchprowashidaho.com  Zolato campaigns. Zolato is itself built
+ *                                      on Resend, so its records look like ours.
+ *   reports.monarchprowashidaho.com    This tool, on our own Resend account.
  *
- * DMARC is `p=reject; sp=reject; adkim=s; aspf=s`, which covers subdomains.
- * Strict alignment is satisfied because Resend's DKIM and SPF both sit on the
- * exact subdomain the From address uses.
+ * Two corrections worth keeping, because each one cost a round trip:
  *
- * Moving this back to the apex is a one-line change here plus a merge of the
- * Resend include into the existing Zoho SPF record. Do not do the first
- * without the second: mail would go out failing DMARC under p=reject.
+ * 1. Resend does NOT need an include merged into the apex SPF record. It puts
+ *    its own SPF on a return-path subdomain. An earlier version of this comment
+ *    used that imagined constraint as the reason to avoid the apex. The reason
+ *    was wrong even though avoiding the apex turned out to be right.
+ * 2. This account is on Resend FORGE, which issues CNAMEs (`rsend.*`, `send.*`)
+ *    where the older docs show a TXT SPF plus an MX. Adding both sets puts a
+ *    CNAME alongside other records at a single name, which DNS forbids, and the
+ *    domain then never verifies. Copy whatever the Resend dashboard shows for
+ *    this domain, and nothing else.
+ *
+ * DMARC is `p=reject; sp=reject; adkim=s; aspf=s`; `sp=reject` covers this
+ * subdomain. Strict DKIM alignment holds because Resend signs with
+ * d=reports.monarchprowashidaho.com, matching this From domain exactly. Strict
+ * SPF does not align, so DKIM carries DMARC alone. Under `p=reject` that means
+ * a broken DKIM record gets reports REJECTED, not spam-foldered. If a customer
+ * says nothing arrived, check that
+ * `resend._domainkey.reports.monarchprowashidaho.com` resolves before anything
+ * else.
+ *
+ * Not `no-reply@`. This is the deliverable of an in-person visit and a reply is
+ * the outcome we want; a no-reply address tells the customer not to, and costs
+ * engagement signal with mailbox providers for no gain, since Reply-To already
+ * routes replies to WCA_REPLY_TO.
  */
-export const EMAIL_FROM = "Monarch Pro Wash <reports@send.monarchprowashidaho.com>";
+export const EMAIL_FROM = "Monarch Pro Wash <hello@reports.monarchprowashidaho.com>";
 export const EMAIL_SUBJECT = "Your Window Care Report from Monarch Pro Wash";
 
 /** Report palette. Chips differ in lightness, not only hue, so they survive

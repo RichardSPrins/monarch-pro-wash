@@ -140,55 +140,78 @@ Richard is BCC'd on every send, to whatever `WCA_REPLY_TO` is set to.
 
 ### Sender, and the DNS it needs
 
-The sender is **`reports@send.monarchprowashidaho.com`**, a sending subdomain,
-not the apex the brief named. The reason is specific to this zone:
+The sender is **`hello@reports.monarchprowashidaho.com`**, on a dedicated
+sending subdomain.
 
-- The apex already carries `v=spf1 include:zohomail.com ~all`, and a domain may
-  have exactly one SPF record. Onboarding the apex to Resend means editing the
-  record that delivers the business's actual mail. That is the one change this
-  zone is under standing instruction not to make.
-- DMARC is `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s`. `sp=reject` covers
-  subdomains, and strict alignment is satisfied because Resend's DKIM and SPF
-  both sit on the exact subdomain the From address uses.
+Three lanes send mail for this business, and they must not overlap:
 
-**Do not touch the apex MX, the apex SPF, or the DMARC record.** Nothing below
-requires it.
+| Domain | Sends | Records |
+| --- | --- | --- |
+| `monarchprowashidaho.com` | Zoho mailboxes, person to person | MX, SPF, `zmail._domainkey`. **No sending records.** |
+| `marketing.monarchprowashidaho.com` | Zolato campaigns | Zolato's, provisioned under `*.marketing` |
+| `reports.monarchprowashidaho.com` | This tool | ours, under `*.reports` |
 
-In Resend, add the domain as `send.monarchprowashidaho.com` and copy the exact
-records it generates into Cloudflare DNS. There will be three:
+**Zolato is itself built on Resend.** Its records carry the `resend._domainkey`
+selector and `amazonses.com` SPF, which makes them indistinguishable from ours
+at a glance. The only reliable tell is the `.marketing` label in the name. Never
+delete a record with `.marketing` in it.
 
-1. an SPF record on `send`
-2. a DKIM record on `resend._domainkey.send`
-3. an MX record on `send`, which is how bounce and complaint feedback gets back
+### Two mistakes this build made, so they are not repeated
 
-Three things make this fail in practice:
+1. **The apex SPF is not a constraint.** An earlier draft avoided the apex on the
+   belief that Resend needed an include merged into `v=spf1 include:zohomail.com`,
+   which is the one record this zone must not touch. Resend never asks for that:
+   it puts its SPF on a return-path subdomain. The conclusion happened to be
+   right; the reasoning was not.
+2. **This account is on Resend Forge.** Forge issues **CNAMEs** where the older
+   documentation shows a TXT SPF plus an MX return path. Following the old record
+   table added a TXT and an MX on top of the `send` CNAME, and
+   [DNS forbids a CNAME sharing a name with other records](https://resend.com/docs/knowledge-base/what-if-my-domain-is-not-verifying),
+   so the domain sat at "Action needed" until they were removed.
 
-- **Copy the values from the Resend dashboard, do not copy them from a guide.**
-  For domains added after August 2026 Resend may issue CNAMEs where older
-  setups got TXT and MX, and the DKIM key is unique to the account.
-- **Every record must be DNS-only, the grey cloud.** A proxied record does not
-  resolve for verification and the domain never verifies.
-- **Cloudflare appends the zone to the name.** Paste `send`, not
-  `send.monarchprowashidaho.com`, or the record lands on
-  `send.monarchprowashidaho.com.monarchprowashidaho.com`.
+**The rule that would have prevented both: copy exactly what the Resend
+dashboard shows for this domain, and add nothing else.**
+
+### Setup
+
+In Resend, add `reports.monarchprowashidaho.com` as a domain. On Forge it will
+ask for CNAMEs under `*.reports` plus a DKIM TXT at `resend._domainkey.reports`.
+In Cloudflare, paste the Name exactly as shown (`send.reports`, not the full
+hostname, since Cloudflare appends the zone), set every record to **DNS only**,
+and add nothing the dashboard did not list.
 
 To check once they are in:
 
 ```sh
-dig +short TXT  send.monarchprowashidaho.com
-dig +short TXT  resend._domainkey.send.monarchprowashidaho.com
-dig +short MX   send.monarchprowashidaho.com
-# the apex must be untouched:
-dig +short TXT  monarchprowashidaho.com    # still the Zoho SPF, and only that
-dig +short MX   monarchprowashidaho.com    # still mx.zoho.com
+dig +short CNAME send.reports.monarchprowashidaho.com
+dig +short CNAME rsend.reports.monarchprowashidaho.com
+dig +short TXT   resend._domainkey.reports.monarchprowashidaho.com
+# the apex must carry NO sending records:
+dig +short TXT   send.monarchprowashidaho.com        # expect empty
+dig +short TXT   resend._domainkey.monarchprowashidaho.com   # expect empty
+# and Zoho must be untouched:
+dig +short MX    monarchprowashidaho.com             # mx.zoho.com et al
+dig +short TXT   monarchprowashidaho.com             # the Zoho SPF, and only that
 ```
 
-Then press Verify in Resend. It usually clears within fifteen minutes.
+### The DMARC consequence
 
-Moving the sender back to the apex is a one-line change in
-`src/lib/wca/config.ts` **plus** merging the Resend include into the existing
-Zoho SPF record. Doing the first without the second sends mail that fails DMARC
-under `p=reject`, which means it does not arrive at all.
+DMARC is `p=reject; sp=reject; adkim=s; aspf=s`, and `sp=reject` covers this
+subdomain. DKIM aligns strictly, because Resend signs with
+`d=reports.monarchprowashidaho.com`, matching the From domain exactly. SPF does
+not align strictly, because the envelope sender is a further subdomain. DMARC
+passes on one aligned identifier, so DKIM carries it alone and there is no SPF
+fallback: if the DKIM record is deleted, edited or proxied, mail is **rejected
+outright**, not delivered to spam. Check
+`resend._domainkey.reports.monarchprowashidaho.com` first if a customer reports
+that nothing arrived.
+
+### Why not `no-reply@`
+
+This email is the deliverable of an in-person visit, and a reply is the outcome
+it exists to produce. A `no-reply` address tells the customer not to, loses the
+engagement signal mailbox providers weigh most heavily, and solves nothing:
+`Reply-To` already routes replies to `WCA_REPLY_TO`.
 
 ## Zolato
 
