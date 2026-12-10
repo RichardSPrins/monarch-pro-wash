@@ -14,7 +14,11 @@ const CONTACT: QuizStep = {
   fields: [
     { name: "name", label: "Full Name", type: "text", required: true, placeholder: "John Smith" },
     { name: "phone", label: "Phone", type: "tel", required: true, placeholder: "(555) 555-5555" },
-    { name: "email", label: "Email", type: "email", placeholder: "you@example.com" },
+    // Required, deliberately. Phone was already required, which is the harder
+    // ask, so this costs little friction. An emailless lead can be called once
+    // and then sits outside every email campaign for good, which is how the CRM
+    // ended up with contacts no campaign could reach.
+    { name: "email", label: "Email", type: "email", required: true, placeholder: "you@example.com" },
     // Optional but preferred — helps us route and pre-scope the quote.
     { name: "address", label: "Property Address", type: "text", placeholder: "Street address (optional)" },
     // Open-ended catch-all — surfaces access notes, problem areas, extra asks.
