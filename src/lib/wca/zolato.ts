@@ -180,6 +180,8 @@ export interface LeadInput {
   message?: string;
   source?: string;
   brand?: string;
+  /** Real CRM tags, accepted on POST /leads since 2026-12-09. */
+  tags?: string[];
   external_id?: string;
   consent?: { sms?: boolean; email?: boolean; text: string };
 }

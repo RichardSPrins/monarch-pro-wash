@@ -80,6 +80,15 @@ async function resolveCustomer(
     message: `Window Care Assessment ${a.id}. Report: ${reportUrl}`,
     source: ZOLATO_SOURCE,
     brand: ZOLATO_BRAND,
+    // Tags, not just the brand field. The campaign audience builder filters on
+    // tags and on source, but it has no brand filter at all, so a lead that
+    // carries the brand only as a field cannot be reached from a campaign.
+    // Every other site source gets this in src/pages/api/lead.ts; the WCA tool
+    // posts straight to Zolato and so has to add it itself. Service tags are
+    // deliberately absent: the assessment's service names are display strings
+    // and would need mapping to the site's slugs before `svc:` could be
+    // trusted to match what the forms send.
+    tags: [ZOLATO_BRAND, "src:wca"],
     // Makes a retry idempotent: a second attempt comes back as "duplicate"
     // rather than creating a second lead for the same visit.
     external_id: a.id,
