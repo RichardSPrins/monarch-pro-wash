@@ -486,11 +486,11 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
   // below, so it is deliberately not duplicated here as a custom field. It was
   // one until Zolato shipped support, purely because no field existed to carry
   // it; see the brand block above.
-  // The internal taxonomy (src:, svc:, area:, prop:, temp:, ad:, campaign:)
-  // previously reached only the email notification, so the CRM never saw any of
-  // it. One line costs one custom field and makes the segmentation visible
-  // where the follow-up actually happens.
-  put("Tags", lead.tags.join(", "));
+  // The internal taxonomy (src:, svc:, area:, prop:, interest:, temp:, ad:,
+  // campaign:) travels as REAL TAGS on the payload below, as of 2026-12-09.
+  // It is deliberately not duplicated here as a custom field: it was one only
+  // because no field existed to carry it, and a custom field is invisible to
+  // the campaign audience builder, which was the entire point of sending it.
   // Local dev shares the production CRM, same as it shares the production
   // database. Zolato merges by contact, so an untagged test would fold itself
   // into a real person's record and there would be no way to tell afterwards
@@ -521,6 +521,27 @@ async function deliverToZolato(lead: NormalizedLead, key: string): Promise<void>
       ? `[DEV] ${zolatoSource(lead.source)}`
       : zolatoSource(lead.source),
     brand: brandFor(lead),
+    // Real tags, shipped by Zolato on 2026-12-09. Sent as an array; a
+    // comma-separated string is also accepted. Zolato matches the spelling of
+    // tags that already exist and creates the rest, so the namespaced values
+    // this file computes (svc:window-cleaning, area:boise, prop:residential)
+    // arrive intact and are filterable in the campaign audience builder.
+    //
+    // Nothing needs re-sending from the rejected era: until today this file
+    // never put `tags` at the top level, because the field did not exist. It
+    // travelled as a "Tags" custom field instead, so no lead was ever lost to
+    // a 422. Verified against the git history of this file.
+    // The BRAND also travels as a plain tag, not only as the top-level `brand`
+    // field above. The campaign audience builder filters on tags, sources,
+    // cities, zips, last job and membership, and NOT on brand, so the field
+    // alone cannot build a brand-scoped audience.
+    //
+    // Spelled as the brand's own name rather than a namespaced value, to match
+    // the "Monarch Property Services" tag already in the CRM. Zolato matches
+    // the spelling of tags that exist, so a near-identical second tag would
+    // split the audience in half without anything looking wrong. KNOWN_BRANDS
+    // normalises the casing, which is what keeps that match reliable.
+    tags: [...new Set([...lead.tags, brandFor(lead)])],
   };
 
   // Consent is collected by the disclosure shown next to every form's submit
