@@ -69,6 +69,26 @@ const guaranteeSection = (): SectionConfig => ({
  * content vault and arrives via an authored page. Until then this renders the
  * frame with the service's own description so the URL is useful rather than a 404.
  */
+/**
+ * Hero photography for the code-built pages.
+ *
+ * The 13 town hubs and 8 service pages are generated here, not authored, so
+ * their hero had no image at all and rendered as a flat navy band. These are
+ * AI-generated placeholders chosen to show ordinary Treasure Valley housing
+ * rather than aspirational architecture, and they are deliberately generic:
+ * nothing here claims to be a job Monarch did. Replace a path with a real
+ * photograph as one is shot, or author `backgroundImage` on the page in the
+ * CMS, which overrides this entirely.
+ *
+ * No before/after, no people, no branded equipment — see
+ * docs/decisions/0002-insured-not-licensed.md for why proof imagery has to be
+ * genuine.
+ */
+const HERO_DEFAULT = "/images/home-exterior-hero.jpg";
+const HERO_BY_SERVICE: Readonly<Record<string, string>> = {
+  "gutter-cleaning": "/images/gutter-eave.jpg",
+};
+
 export function buildServiceSections(service: Service): SectionConfig[] {
   const title = service.data.title;
   const lower = title.toLowerCase();
@@ -88,6 +108,7 @@ export function buildServiceSections(service: Service): SectionConfig[] {
         subheading: desc,
         showPhone: true,
         ctas: [{ label: "Get a Free Quote", href: "/contact", variant: "primary" }],
+        backgroundImage: { src: HERO_BY_SERVICE[slug] ?? HERO_DEFAULT, overlayOpacity: 60 },
       },
     },
     trustBar(),
@@ -152,6 +173,7 @@ export function buildTownHubSections(area: ServiceArea, opts: { linkToSia: boole
         subheading: `Pressure washing, soft washing, windows and gutters for ${city} homes and businesses, with the method matched to every surface.`,
         showPhone: true,
         ctas: [{ label: "Get a Free Quote", href: "/contact", variant: "primary" }],
+        backgroundImage: { src: HERO_DEFAULT, overlayOpacity: 60 },
       },
     },
     trustBar(),

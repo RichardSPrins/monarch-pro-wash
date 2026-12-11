@@ -27,14 +27,6 @@ interface Props {
     combinedReviews?: string;
     trustBadges?: Array<{ text: string }>;
     backgroundImage?: { src: string; overlayOpacity?: number };
-    /**
-     * Compatibility alias for `backgroundImage`. The 13 town pages and the
-     * service pages were authored with `image`, while this component and 37
-     * other heroes read `backgroundImage` — so their hero image has never
-     * rendered. Reading both fixes them without editing live content. The
-     * real fix is renaming the field in the CMS; drop this once that is done.
-     */
-    image?: { src: string; overlayOpacity?: number };
   };
 }
 
@@ -47,10 +39,9 @@ const align = data?.align ?? "left";
 const ratings = data?.ratings ?? [];
 const badges = data?.trustBadges ?? [];
 
-const bg = data?.backgroundImage ?? data?.image;
-const bgUrl = await getBackgroundImage(bg?.src, { width: 2200 });
+const bgUrl = await getBackgroundImage(data?.backgroundImage?.src, { width: 2200 });
 const hasBackground = !!bgUrl;
-const overlayOpacity = (bg?.overlayOpacity ?? 60) / 100;
+const overlayOpacity = (data?.backgroundImage?.overlayOpacity ?? 60) / 100;
 ---
 
 <section

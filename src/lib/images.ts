@@ -65,32 +65,10 @@ export function toOptimizableMediaUrl(src: string, site?: URL | string): string 
   }
 }
 
-/**
- * Starter-template image paths that page data still points at, mapped to the
- * real files.
- *
- * WHY THIS EXISTS
- * The pages carry two template paths inherited from the starter: 187 slots ask
- * for `/images/landing.jpg` and 197 ask for `/images/roofing-crew.jpg`, which
- * was never shipped and 404s — those sections silently render without an image.
- * Rewriting ~380 records in the CMS to fix that would be a large automated edit
- * to live content for something that is really one substitution, so the
- * substitution lives here instead: reversible with a revert, and visible in one
- * place rather than scattered across every page.
- *
- * This is a stopgap. Authoring a real image on a page overrides it for that
- * page, because the map only matches these two exact legacy paths. Delete an
- * entry once nothing points at it any more.
- */
-const LEGACY_IMAGE_PATHS: Readonly<Record<string, string>> = {
-  "/images/landing.jpg": "/images/home-exterior-hero.jpg",
-  "/images/roofing-crew.jpg": "/images/gutter-eave.jpg",
-};
-
 function normalize(src: string): string {
   if (src.startsWith("@/")) return src.replace(/^@\//, "/src/");
   if (src.startsWith("src/")) return "/" + src;
-  return LEGACY_IMAGE_PATHS[src] ?? src;
+  return src;
 }
 
 export type ResolvedImage = ImageMetadata | string | undefined;
