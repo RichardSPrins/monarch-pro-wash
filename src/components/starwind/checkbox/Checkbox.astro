@@ -1,128 +1,87 @@
 ---
 import Check from "@tabler/icons/outline/check.svg";
+import Minus from "@tabler/icons/outline/minus.svg";
 import type { HTMLAttributes } from "astro/types";
-import { tv, type VariantProps } from "tailwind-variants";
+import type { VariantProps } from "tailwind-variants";
 
-type Props = Omit<HTMLAttributes<"input">, "type"> &
-  VariantProps<typeof checkbox> & {
-    /**
-     * Optional label text to display next to the checkbox
-     */
-    label?: string;
-  };
+import "./styles.css";
+import CheckboxPrimitive from "@starwind-ui/astro/checkbox";
+import { checkbox, checkboxIndicator, checkboxLabel, checkboxWrapper } from "./variants";
 
-export const checkbox = tv({
-  slots: {
-    base: "starwind-checkbox relative flex items-center space-x-2",
-    input: [
-      "peer border-input bg-background dark:bg-input/30 shrink-0 transform-gpu rounded-sm border",
-      "transition-all focus-visible:ring-3",
-      "outline-0 focus:ring-0 focus:ring-offset-0",
-      "not-disabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
-      "aria-invalid:border-error aria-invalid:focus-visible:ring-error/40",
-    ],
-    icon: [
-      "pointer-events-none absolute stroke-3 p-0.5 opacity-0 transition-opacity peer-checked:opacity-100",
-      "starwind-check-icon",
-    ],
-    label:
-      "font-medium peer-not-disabled:cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
-  },
-  variants: {
-    size: {
-      sm: { input: "size-4", icon: "size-4", label: "text-sm" },
-      md: { input: "size-5", icon: "size-5", label: "text-base" },
-      lg: { input: "size-6", icon: "size-6", label: "text-lg" },
-    },
-    variant: {
-      default: {
-        input: "checked:bg-foreground focus-visible:ring-outline/50 focus-visible:border-outline",
-        icon: "text-background",
-      },
-      primary: {
-        input:
-          "checked:bg-primary checked:border-primary focus-visible:ring-primary/50 focus-visible:border-primary",
-        icon: "text-primary-foreground",
-      },
-      secondary: {
-        input:
-          "checked:bg-secondary checked:border-secondary focus-visible:ring-secondary/50 focus-visible:border-secondary",
-        icon: "text-secondary-foreground",
-      },
-      info: {
-        input:
-          "checked:bg-info checked:border-info focus-visible:ring-info/50 focus-visible:border-info",
-        icon: "text-info-foreground",
-      },
-      success: {
-        input:
-          "checked:bg-success checked:border-success focus-visible:ring-success/50 focus-visible:border-success",
-        icon: "text-success-foreground",
-      },
-      warning: {
-        input:
-          "checked:bg-warning checked:border-warning focus-visible:ring-warning/50 focus-visible:border-warning",
-        icon: "text-warning-foreground",
-      },
-      error: {
-        input:
-          "checked:bg-error checked:border-error focus-visible:ring-error/50 focus-visible:border-error",
-        icon: "text-error-foreground",
-      },
-    },
-  },
-  defaultVariants: { size: "md", variant: "default" },
-});
+type Props = Omit<HTMLAttributes<"span">, "defaultChecked" | "id" | "onChange"> & VariantProps<typeof checkbox> & {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  disabled?: boolean;
+  form?: string;
+  id?: string;
+  indeterminate?: boolean;
+  label?: string;
+  name?: string;
+  nativeButton?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  uncheckedValue?: string;
+  value?: string;
+};
 
-const { id, label, checked, size, variant, class: className, ...rest } = Astro.props;
+const {
+  variant,
+  size,
+  checked,
+  defaultChecked,
+  disabled = false,
+  form,
+  id,
+  indeterminate = false,
+  label,
+  name,
+  nativeButton = false,
+  readOnly = false,
+  required = false,
+  uncheckedValue,
+  value,
+  class: className,
+  ...rest
+} = Astro.props;
 
-const { base, input, icon, label: labelClass } = checkbox({ size, variant });
+const ariaLabel = rest["aria-label"] ?? label;
 ---
 
-<div class={base()}>
-  <input
-    type="checkbox"
+<div class={checkboxWrapper()} data-sw-checkbox-wrapper data-slot="checkbox-wrapper">
+  <CheckboxPrimitive.Root
+    class={checkbox({ variant, size, class: className })}
+    checked={checked}
+    defaultChecked={defaultChecked}
+    disabled={disabled}
+    form={form}
     id={id}
-    class={input({ class: className })}
-    {checked}
+    indeterminate={indeterminate}
+    name={name}
+    nativeButton={nativeButton}
+    readOnly={readOnly}
+    required={required}
+    uncheckedValue={uncheckedValue}
+    value={value}
     {...rest}
-    data-slot="checkbox-input"
-  />
-  <Check class={icon()} />
+    aria-label={ariaLabel}
+    data-slot="checkbox"
+  >
+    <CheckboxPrimitive.Indicator
+      keepMounted
+      class={checkboxIndicator({ variant, size })}
+      data-slot="checkbox-indicator"
+    >
+      <Check data-sw-checkbox-check-icon />
+
+      <Minus data-sw-checkbox-indeterminate-icon />
+    </CheckboxPrimitive.Indicator>
+  </CheckboxPrimitive.Root>
+
   {
     label && (
-      <label for={id} class={labelClass()} data-slot="checkbox-label">
+      <label for={id} class={checkboxLabel({ size })} data-slot="checkbox-label">
         {label}
       </label>
     )
   }
 </div>
-
-<style>
-  .starwind-checkbox input[type="checkbox"]:checked {
-    background-image: none;
-  }
-
-  /* Check drawing animation */
-  .starwind-check-icon {
-    stroke-dasharray: 65;
-    stroke-dashoffset: 65;
-    opacity: 0;
-  }
-
-  .starwind-checkbox input[type="checkbox"]:checked + .starwind-check-icon {
-    animation: draw-check 0.3s ease forwards;
-    animation-delay: 0.15s;
-  }
-
-  @keyframes draw-check {
-    0% {
-      stroke-dashoffset: 65;
-      opacity: 1;
-    }
-    100% {
-      stroke-dashoffset: 0;
-      opacity: 1;
-    }
-  }
-</style>

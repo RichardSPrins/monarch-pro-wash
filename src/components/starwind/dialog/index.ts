@@ -1,24 +1,40 @@
 import Dialog from "./Dialog.astro";
 import DialogClose from "./DialogClose.astro";
-import DialogContent, {
-  dialogBackdrop,
-  dialogCloseButton,
-  dialogContent,
-} from "./DialogContent.astro";
-import DialogDescription, { dialogDescription } from "./DialogDescription.astro";
-import DialogFooter, { dialogFooter } from "./DialogFooter.astro";
-import DialogHeader, { dialogHeader } from "./DialogHeader.astro";
-import DialogTitle, { dialogTitle } from "./DialogTitle.astro";
+import DialogContent from "./DialogContent.astro";
+import DialogDescription from "./DialogDescription.astro";
+import DialogFooter from "./DialogFooter.astro";
+import DialogHeader from "./DialogHeader.astro";
+import DialogTitle from "./DialogTitle.astro";
 import DialogTrigger from "./DialogTrigger.astro";
-
-const DialogVariants = {
+import {
   dialogBackdrop,
-  dialogContent,
   dialogCloseButton,
+  dialogContent,
   dialogDescription,
   dialogFooter,
   dialogHeader,
   dialogTitle,
+} from "./variants";
+
+const DialogVariants = {
+  dialogBackdrop,
+  dialogCloseButton,
+  dialogContent,
+  dialogDescription,
+  dialogFooter,
+  dialogHeader,
+  dialogTitle,
+};
+
+const DialogParts = {
+  Root: Dialog,
+  Trigger: DialogTrigger,
+  Content: DialogContent,
+  Header: DialogHeader,
+  Footer: DialogFooter,
+  Title: DialogTitle,
+  Description: DialogDescription,
+  Close: DialogClose,
 };
 
 export {
@@ -33,13 +49,4 @@ export {
   DialogVariants,
 };
 
-export default {
-  Root: Dialog,
-  Trigger: DialogTrigger,
-  Content: DialogContent,
-  Header: DialogHeader,
-  Footer: DialogFooter,
-  Title: DialogTitle,
-  Description: DialogDescription,
-  Close: DialogClose,
-};
+export default DialogParts;

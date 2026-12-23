@@ -1,22 +1,12 @@
 ---
-import type { HTMLAttributes } from "astro/types";
-import { tv } from "tailwind-variants";
+import type { ComponentProps } from "astro/types";
 
-import { Separator } from "@/components/starwind/separator";
+import { Separator } from "../separator";
+import { buttonGroupSeparator } from "./variants";
 
-type Props = HTMLAttributes<"div"> & {
-  /**
-   * The orientation of the separator.
-   * @default "vertical"
-   */
-  orientation?: "horizontal" | "vertical";
-};
+type Props = ComponentProps<typeof Separator>;
 
-export const buttonGroupSeparator = tv({
-  base: ["bg-input relative m-0! self-stretch data-[orientation=vertical]:h-auto"],
-});
-
-const { class: className, orientation = "vertical", ...rest } = Astro.props;
+const { orientation = "vertical", class: className, ...rest } = Astro.props;
 ---
 
 <Separator

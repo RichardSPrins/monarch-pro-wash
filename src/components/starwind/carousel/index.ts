@@ -1,32 +1,43 @@
 import Carousel from "./Carousel.astro";
-import {
-  type CarouselApi,
-  type CarouselManager,
-  type CarouselOptions,
-  initCarousel,
-} from "./carousel-script";
 import CarouselContent from "./CarouselContent.astro";
 import CarouselItem from "./CarouselItem.astro";
 import CarouselNext from "./CarouselNext.astro";
 import CarouselPrevious from "./CarouselPrevious.astro";
+import {
+  carousel,
+  carouselContainer,
+  carouselContent,
+  carouselControl,
+  carouselItem,
+  carouselNext,
+  carouselPrevious,
+} from "./variants";
 
-export {
-  Carousel,
-  type CarouselApi,
-  CarouselContent,
-  CarouselItem,
-  type CarouselManager,
-  CarouselNext,
-  type CarouselOptions,
-  CarouselPrevious,
-  initCarousel,
+const CarouselVariants = {
+  carousel,
+  carouselContainer,
+  carouselContent,
+  carouselControl,
+  carouselItem,
+  carouselNext,
+  carouselPrevious,
 };
 
-export default {
+const CarouselParts = {
   Root: Carousel,
   Content: CarouselContent,
   Item: CarouselItem,
   Next: CarouselNext,
   Previous: CarouselPrevious,
-  init: initCarousel,
 };
+
+export {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  CarouselVariants,
+};
+
+export default CarouselParts;

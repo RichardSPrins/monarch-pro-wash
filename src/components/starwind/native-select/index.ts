@@ -1,10 +1,7 @@
-import NativeSelect, {
-  nativeSelect,
-  nativeSelectIcon,
-  nativeSelectWrapper,
-} from "./NativeSelect.astro";
+import NativeSelect from "./NativeSelect.astro";
 import NativeSelectOptGroup from "./NativeSelectOptGroup.astro";
 import NativeSelectOption from "./NativeSelectOption.astro";
+import { nativeSelect, nativeSelectIcon, nativeSelectWrapper } from "./variants";
 
 const NativeSelectVariants = {
   nativeSelect,
@@ -12,10 +9,12 @@ const NativeSelectVariants = {
   nativeSelectWrapper,
 };
 
-export { NativeSelect, NativeSelectOptGroup, NativeSelectOption, NativeSelectVariants };
-
-export default {
+const NativeSelectParts = {
   Root: NativeSelect,
   Option: NativeSelectOption,
   OptGroup: NativeSelectOptGroup,
 };
+
+export { NativeSelect, NativeSelectOptGroup, NativeSelectOption, NativeSelectVariants };
+
+export default NativeSelectParts;

@@ -1,21 +1,15 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import { tv } from "tailwind-variants";
 
-type Props = HTMLAttributes<"ul">;
+import { sidebarMenu } from "./variants";
 
-export const sidebarMenu = tv({
-  base: "flex w-full min-w-0 flex-col gap-1",
-});
+type Props = HTMLAttributes<"ul"> & {
+  "data-slot"?: string;
+};
 
-const { class: className, ...rest } = Astro.props;
+const { "data-slot": dataSlot = "sidebar-menu", class: className, ...rest } = Astro.props;
 ---
 
-<ul
-  class={sidebarMenu({ class: className })}
-  data-sidebar="menu"
-  {...rest}
-  data-slot="sidebar-menu"
->
+<ul {...rest} class={sidebarMenu({ class: className })} data-sidebar="menu" data-slot={dataSlot}>
   <slot />
 </ul>

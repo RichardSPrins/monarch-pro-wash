@@ -7,8 +7,8 @@ const { class: className, ...rest } = Astro.props;
 ---
 
 <optgroup
-  class:list={["starwind-native-select-optgroup", className]}
   {...rest}
+  class={["bg-[Canvas] text-[CanvasText]", className].filter(Boolean).join(" ")}
   data-slot="native-select-optgroup"
 >
   <slot />

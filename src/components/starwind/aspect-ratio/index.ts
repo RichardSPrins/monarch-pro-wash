@@ -1,6 +1,9 @@
-import AspectRatio, { aspectRatio, aspectRatioWrapper } from "./AspectRatio.astro";
+import AspectRatio from "./AspectRatio.astro";
+import { aspectRatio } from "./variants";
 
-const AspectRatioVariants = { aspectRatio, aspectRatioWrapper };
+const AspectRatioVariants = {
+  aspectRatio,
+};
 
 export { AspectRatio, AspectRatioVariants };
 

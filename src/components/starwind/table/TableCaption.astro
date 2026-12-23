@@ -1,16 +1,13 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import { tv, type VariantProps } from "tailwind-variants";
 
-type Props = HTMLAttributes<"caption"> & VariantProps<typeof tableCaption>;
+import { tableCaption } from "./variants";
 
-export const tableCaption = tv({
-  base: "text-muted-foreground mt-4 text-sm",
-});
+type Props = HTMLAttributes<"caption">;
 
 const { class: className, ...rest } = Astro.props;
 ---
 
-<caption class={tableCaption({ class: className })} {...rest} data-slot="table-caption">
+<caption {...rest} class={tableCaption({ class: className })} data-slot="table-caption">
   <slot />
 </caption>

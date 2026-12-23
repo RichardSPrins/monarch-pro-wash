@@ -1,22 +1,13 @@
 ---
+import DialogPrimitive from "@starwind-ui/astro/dialog";
 import type { HTMLAttributes } from "astro/types";
-import { tv } from "tailwind-variants";
+import { dialogTitle } from "./variants";
 
-type Props = Omit<HTMLAttributes<"h2">, "id"> & {
-  /**
-   * The content to be rendered inside the dialog title
-   */
-
-  children: any;
-};
-
-export const dialogTitle = tv({
-  base: "font-heading text-xl leading-none font-semibold tracking-tight",
-});
+type Props = HTMLAttributes<"h2">;
 
 const { class: className, ...rest } = Astro.props;
 ---
 
-<h2 class={dialogTitle({ class: className })} {...rest} data-slot="dialog-title">
+<DialogPrimitive.Title class={dialogTitle({ class: className })} {...rest} data-slot="dialog-title">
   <slot />
-</h2>
+</DialogPrimitive.Title>

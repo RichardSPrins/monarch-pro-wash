@@ -86,5 +86,10 @@ Deploy prerequisites, bindings, secrets, and Cloudflare hosting: see [docs/deplo
 - Don't edit `node_modules/`, `dist/`, `.astro/`, `.wrangler/`.
 - Adding a section variant still means importing it in `src/lib/sectionRegistry.ts` and adding
   the `"group:variant"` key — dynamic imports don't work for Astro components.
+- **Starwind UI is vendored and overwritten by its CLI.** Never hand-edit
+  `src/components/starwind/` without declaring the edit in
+  `scripts/starwind-overrides.mjs`, or the next `starwind update` reverts it silently.
+  Use `npm run starwind:update` / `starwind:add`, never the bare CLI. See
+  [docs/starwind.md](docs/starwind.md).
 - Content now lives in **D1, not git**. `npx emdash export-seed --with-content` is the
   backup/version lever — snapshot it before risky content changes.

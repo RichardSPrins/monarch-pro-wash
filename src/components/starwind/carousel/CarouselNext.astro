@@ -1,37 +1,26 @@
 ---
-import ArrowRight from "@tabler/icons/outline/arrow-right.svg";
-import type { ComponentProps } from "astro/types";
-import { tv } from "tailwind-variants";
+import CarouselPrimitive from "@starwind-ui/astro/carousel";
+import ChevronRight from "@tabler/icons/outline/chevron-right.svg";
+import type { HTMLAttributes } from "astro/types";
+import type { VariantProps } from "tailwind-variants";
+import { carouselControl, carouselNext } from "./variants";
 
-import { Button } from "@/components/starwind/button";
+type Props = HTMLAttributes<"button"> & VariantProps<typeof carouselControl>;
 
-export const carouselNext = tv({
-  base: [
-    "starwind-carousel-next absolute size-8 rounded-full",
-    // Horizontal positioning
-    "group-data-[axis=x]/carousel:top-1/2 group-data-[axis=x]/carousel:-right-12 group-data-[axis=x]/carousel:-translate-y-1/2",
-    // Vertical positioning
-    "group-data-[axis=y]/carousel:-bottom-12 group-data-[axis=y]/carousel:left-1/2 group-data-[axis=y]/carousel:-translate-x-1/2 group-data-[axis=y]/carousel:rotate-90",
-  ],
-});
+const { variant = "outline", size = "icon", class: className, ...rest } = Astro.props;
 
-type Props = ComponentProps<typeof Button>;
-
-const { class: className = "", variant = "outline", size = "icon", ...rest } = Astro.props;
+const controlClassName = carouselNext({ class: className });
 ---
 
-<Button
-  variant={variant}
-  size={size}
-  class={carouselNext({ class: className })}
+<CarouselPrimitive.Next
   aria-label="Next slide"
+  class={carouselControl({ variant, size, class: controlClassName })}
   {...rest}
   data-slot="carousel-next"
 >
-  <slot name="icon">
-    <ArrowRight />
-  </slot>
   <slot>
+    <ChevronRight class="rotate-(--sw-carousel-icon-turn)" aria-hidden={true} />
+
     <span class="sr-only">Next slide</span>
   </slot>
-</Button>
+</CarouselPrimitive.Next>

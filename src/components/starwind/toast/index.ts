@@ -1,29 +1,55 @@
-import type { PromiseOptions, PromiseStateOption, ToastOptions, Variant } from "./toast-manager";
-import { toast } from "./toast-manager";
+import ToastAction from "./ToastAction.astro";
+import ToastClose from "./ToastClose.astro";
+import ToastContent from "./ToastContent.astro";
 import ToastDescription from "./ToastDescription.astro";
 import Toaster from "./Toaster.astro";
 import ToastItem from "./ToastItem.astro";
 import ToastTemplate from "./ToastTemplate.astro";
 import ToastTitle from "./ToastTitle.astro";
+import {
+  toastAction,
+  toastClose,
+  toastContent,
+  toastDescription,
+  toastItem,
+  toastTitle,
+  toastViewport,
+} from "./variants";
+
+const ToastVariants = {
+  toastAction,
+  toastClose,
+  toastContent,
+  toastDescription,
+  toastItem,
+  toastTitle,
+  toastViewport,
+};
+
+const ToastParts = {
+  Viewport: Toaster,
+  Template: ToastTemplate,
+  Item: ToastItem,
+  Content: ToastContent,
+  Title: ToastTitle,
+  Description: ToastDescription,
+  Action: ToastAction,
+  Close: ToastClose,
+};
+
+export { toast } from "@starwind-ui/astro/toast";
+export type { ToastApi, ToastOptions, ToastPromiseOptions } from "@starwind-ui/astro/toast";
 
 export {
-  type PromiseOptions,
-  type PromiseStateOption,
-  toast,
+  ToastAction,
+  ToastClose,
+  ToastContent,
   ToastDescription,
   Toaster,
   ToastItem,
-  type ToastOptions,
   ToastTemplate,
   ToastTitle,
-  type Variant,
+  ToastVariants,
 };
 
-export default {
-  Manager: toast,
-  Viewport: Toaster,
-  Item: ToastItem,
-  Title: ToastTitle,
-  Description: ToastDescription,
-  Template: ToastTemplate,
-};
+export default ToastParts;

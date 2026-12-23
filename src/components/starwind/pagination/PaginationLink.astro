@@ -1,24 +1,29 @@
 ---
-import type { HTMLAttributes } from "astro/types";
-import type { VariantProps } from "tailwind-variants";
+import type { ComponentProps } from "astro/types";
 
-import { ButtonVariants } from "@/components/starwind/button";
+import { Button } from "../button";
 
-type Props = HTMLAttributes<"a"> &
-  Omit<VariantProps<typeof ButtonVariants.button>, "variant"> & {
-    isActive?: boolean;
-  };
+type Props = Omit<ComponentProps<typeof Button>, "variant" | "as" | "ref"> & {
+  isActive?: boolean;
+};
 
-export const paginationLink = ButtonVariants.button;
-
-const { class: className, isActive, size = "icon", ...rest } = Astro.props;
+const {
+  isActive,
+  size = "icon",
+  "data-slot": dataSlot = "pagination-link",
+  class: className,
+  ...rest
+} = Astro.props;
 ---
 
-<a
+<Button
   aria-current={isActive ? "page" : undefined}
-  class={ButtonVariants.button({ variant: isActive ? "outline" : "ghost", size, class: className })}
+  variant={isActive ? "outline" : "ghost"}
+  size={size}
+  class={className}
   {...rest}
-  data-slot="pagination-link"
+  as="a"
+  data-slot={dataSlot}
 >
   <slot />
-</a>
+</Button>

@@ -1,16 +1,34 @@
-import InputGroup, { inputGroup } from "./InputGroup.astro";
-import InputGroupAddon, { inputGroupAddon } from "./InputGroupAddon.astro";
-import InputGroupButton, { inputGroupButton } from "./InputGroupButton.astro";
-import InputGroupInput, { inputGroupInput } from "./InputGroupInput.astro";
+import InputGroup from "./InputGroup.astro";
+import InputGroupAddon from "./InputGroupAddon.astro";
+import InputGroupButton from "./InputGroupButton.astro";
+import InputGroupInput from "./InputGroupInput.astro";
 import InputGroupText from "./InputGroupText.astro";
-import InputGroupTextarea, { inputGroupTextarea } from "./InputGroupTextarea.astro";
+import InputGroupTextarea from "./InputGroupTextarea.astro";
+import {
+  inputGroup,
+  inputGroupAddon,
+  inputGroupButton,
+  inputGroupInput,
+  inputGroupText,
+  inputGroupTextarea,
+} from "./variants";
 
 const InputGroupVariants = {
   inputGroup,
   inputGroupAddon,
   inputGroupButton,
   inputGroupInput,
+  inputGroupText,
   inputGroupTextarea,
+};
+
+const InputGroupParts = {
+  Root: InputGroup,
+  Addon: InputGroupAddon,
+  Button: InputGroupButton,
+  Input: InputGroupInput,
+  Text: InputGroupText,
+  Textarea: InputGroupTextarea,
 };
 
 export {
@@ -23,11 +41,4 @@ export {
   InputGroupVariants,
 };
 
-export default {
-  Root: InputGroup,
-  Addon: InputGroupAddon,
-  Button: InputGroupButton,
-  Input: InputGroupInput,
-  Text: InputGroupText,
-  Textarea: InputGroupTextarea,
-};
+export default InputGroupParts;

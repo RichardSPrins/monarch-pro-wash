@@ -1,18 +1,20 @@
 ---
+import AvatarPrimitive from "@starwind-ui/astro/avatar";
 import type { HTMLAttributes } from "astro/types";
-import { tv } from "tailwind-variants";
+import { avatarFallback } from "./variants";
 
-export const avatarFallback = tv({
-  base: "absolute inset-0.5 flex items-center justify-center rounded-full font-medium",
-});
+type Props = HTMLAttributes<"span"> & {
+  delay?: number;
+};
 
-interface Props extends HTMLAttributes<"div"> {
-  class?: string;
-}
-
-const { class: className, ...rest } = Astro.props;
+const { delay, class: className, ...rest } = Astro.props;
 ---
 
-<div class={avatarFallback({ class: className })} {...rest} data-slot="avatar-fallback">
+<AvatarPrimitive.Fallback
+  class={avatarFallback({ class: className })}
+  delay={delay}
+  {...rest}
+  data-slot="avatar-fallback"
+>
   <slot />
-</div>
+</AvatarPrimitive.Fallback>

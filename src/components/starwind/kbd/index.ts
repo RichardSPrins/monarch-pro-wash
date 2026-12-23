@@ -1,11 +1,17 @@
-import Kbd, { kbd } from "./Kbd.astro";
-import KbdGroup, { kbdGroup } from "./KbdGroup.astro";
+import Kbd from "./Kbd.astro";
+import KbdGroup from "./KbdGroup.astro";
+import { kbd, kbdGroup } from "./variants";
 
-const KbdVariants = { kbd, kbdGroup };
+const KbdVariants = {
+  kbd,
+  kbdGroup,
+};
 
-export { Kbd, KbdGroup, KbdVariants };
-
-export default {
+const KbdParts = {
   Root: Kbd,
   Group: KbdGroup,
 };
+
+export { Kbd, KbdGroup, KbdVariants };
+
+export default KbdParts;

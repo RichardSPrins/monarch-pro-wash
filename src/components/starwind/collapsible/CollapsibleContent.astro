@@ -1,22 +1,17 @@
 ---
+import CollapsiblePrimitive from "@starwind-ui/astro/collapsible";
 import type { HTMLAttributes } from "astro/types";
-import { tv } from "tailwind-variants";
+import { collapsibleContent } from "./variants";
 
 type Props = HTMLAttributes<"div">;
-
-export const collapsibleContent = tv({
-  base: "starwind-collapsible-content",
-});
 
 const { class: className, ...rest } = Astro.props;
 ---
 
-<div
+<CollapsiblePrimitive.Panel
   class={collapsibleContent({ class: className })}
-  data-state="closed"
-  hidden
   {...rest}
   data-slot="collapsible-content"
 >
   <slot />
-</div>
+</CollapsiblePrimitive.Panel>

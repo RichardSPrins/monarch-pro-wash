@@ -1,19 +1,26 @@
-import Pagination, { pagination } from "./Pagination.astro";
-import PaginationContent, { paginationContent } from "./PaginationContent.astro";
-import PaginationEllipsis, { paginationEllipsis } from "./PaginationEllipsis.astro";
-import PaginationItem, { paginationItem } from "./PaginationItem.astro";
-import PaginationLink, { paginationLink } from "./PaginationLink.astro";
-import PaginationNext, { paginationNext } from "./PaginationNext.astro";
-import PaginationPrevious, { paginationPrevious } from "./PaginationPrevious.astro";
+import Pagination from "./Pagination.astro";
+import PaginationContent from "./PaginationContent.astro";
+import PaginationEllipsis from "./PaginationEllipsis.astro";
+import PaginationItem from "./PaginationItem.astro";
+import PaginationLink from "./PaginationLink.astro";
+import PaginationNext from "./PaginationNext.astro";
+import PaginationPrevious from "./PaginationPrevious.astro";
+import { pagination, paginationContent, paginationEllipsis } from "./variants";
 
 const PaginationVariants = {
   pagination,
   paginationContent,
   paginationEllipsis,
-  paginationItem,
-  paginationLink,
-  paginationNext,
-  paginationPrevious,
+};
+
+const PaginationParts = {
+  Root: Pagination,
+  Content: PaginationContent,
+  Ellipsis: PaginationEllipsis,
+  Item: PaginationItem,
+  Link: PaginationLink,
+  Next: PaginationNext,
+  Previous: PaginationPrevious,
 };
 
 export {
@@ -27,12 +34,4 @@ export {
   PaginationVariants,
 };
 
-export default {
-  Root: Pagination,
-  Content: PaginationContent,
-  Ellipsis: PaginationEllipsis,
-  Item: PaginationItem,
-  Link: PaginationLink,
-  Next: PaginationNext,
-  Previous: PaginationPrevious,
-};
+export default PaginationParts;

@@ -1,23 +1,48 @@
 import AlertDialog from "./AlertDialog.astro";
 import AlertDialogAction from "./AlertDialogAction.astro";
 import AlertDialogCancel from "./AlertDialogCancel.astro";
-import AlertDialogContent, {
-  alertDialogBackdrop,
-  alertDialogContent,
-} from "./AlertDialogContent.astro";
-import AlertDialogDescription, { alertDialogDescription } from "./AlertDialogDescription.astro";
-import AlertDialogFooter, { alertDialogFooter } from "./AlertDialogFooter.astro";
-import AlertDialogHeader, { alertDialogHeader } from "./AlertDialogHeader.astro";
-import AlertDialogTitle, { alertDialogTitle } from "./AlertDialogTitle.astro";
+import AlertDialogContent from "./AlertDialogContent.astro";
+import AlertDialogDescription from "./AlertDialogDescription.astro";
+import AlertDialogFooter from "./AlertDialogFooter.astro";
+import AlertDialogHeader from "./AlertDialogHeader.astro";
+import AlertDialogTitle from "./AlertDialogTitle.astro";
 import AlertDialogTrigger from "./AlertDialogTrigger.astro";
-
-const AlertDialogVariants = {
+import {
+  alertDialogAction,
+  alertDialogActionAsChild,
   alertDialogBackdrop,
+  alertDialogCancel,
+  alertDialogCancelAsChild,
   alertDialogContent,
   alertDialogDescription,
   alertDialogFooter,
   alertDialogHeader,
   alertDialogTitle,
+} from "./variants";
+
+const AlertDialogVariants = {
+  alertDialogAction,
+  alertDialogActionAsChild,
+  alertDialogBackdrop,
+  alertDialogCancel,
+  alertDialogCancelAsChild,
+  alertDialogContent,
+  alertDialogDescription,
+  alertDialogFooter,
+  alertDialogHeader,
+  alertDialogTitle,
+};
+
+const AlertDialogParts = {
+  Root: AlertDialog,
+  Trigger: AlertDialogTrigger,
+  Content: AlertDialogContent,
+  Header: AlertDialogHeader,
+  Footer: AlertDialogFooter,
+  Title: AlertDialogTitle,
+  Description: AlertDialogDescription,
+  Action: AlertDialogAction,
+  Cancel: AlertDialogCancel,
 };
 
 export {
@@ -33,14 +58,4 @@ export {
   AlertDialogVariants,
 };
 
-export default {
-  Root: AlertDialog,
-  Trigger: AlertDialogTrigger,
-  Content: AlertDialogContent,
-  Header: AlertDialogHeader,
-  Footer: AlertDialogFooter,
-  Title: AlertDialogTitle,
-  Description: AlertDialogDescription,
-  Action: AlertDialogAction,
-  Cancel: AlertDialogCancel,
-};
+export default AlertDialogParts;

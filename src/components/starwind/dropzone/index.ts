@@ -1,11 +1,26 @@
-import Dropzone, { dropzone } from "./Dropzone.astro";
-import DropzoneFilesList, { dropzoneFilesList } from "./DropzoneFilesList.astro";
+import Dropzone from "./Dropzone.astro";
+import DropzoneFilesList from "./DropzoneFilesList.astro";
 import DropzoneLoadingIndicator from "./DropzoneLoadingIndicator.astro";
 import DropzoneUploadIndicator from "./DropzoneUploadIndicator.astro";
+import {
+  dropzone,
+  dropzoneFilesList,
+  dropzoneLoadingIndicator,
+  dropzoneUploadIndicator,
+} from "./variants";
 
 const DropzoneVariants = {
   dropzone,
   dropzoneFilesList,
+  dropzoneLoadingIndicator,
+  dropzoneUploadIndicator,
+};
+
+const DropzoneParts = {
+  Root: Dropzone,
+  FilesList: DropzoneFilesList,
+  LoadingIndicator: DropzoneLoadingIndicator,
+  UploadIndicator: DropzoneUploadIndicator,
 };
 
 export {
@@ -16,9 +31,4 @@ export {
   DropzoneVariants,
 };
 
-export default {
-  Root: Dropzone,
-  FilesList: DropzoneFilesList,
-  UploadIndicator: DropzoneUploadIndicator,
-  LoadingIndicator: DropzoneLoadingIndicator,
-};
+export default DropzoneParts;

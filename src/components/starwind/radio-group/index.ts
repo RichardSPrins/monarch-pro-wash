@@ -1,23 +1,20 @@
-import RadioGroup, { radioGroup } from "./RadioGroup.astro";
-import RadioGroupItem, {
-  radioControl,
-  radioIndicator,
-  radioItem,
-  radioWrapper,
-} from "./RadioGroupItem.astro";
-import type { RadioGroupChangeEvent } from "./RadioGroupTypes";
+import RadioGroup from "./RadioGroup.astro";
+import RadioGroupItem from "./RadioGroupItem.astro";
+import { radioControl, radioGroup, radioIndicator, radioItem, radioWrapper } from "./variants";
 
 const RadioGroupVariants = {
-  radioGroup,
-  radioWrapper,
-  radioItem,
   radioControl,
+  radioGroup,
   radioIndicator,
+  radioItem,
+  radioWrapper,
 };
 
-export { RadioGroup, type RadioGroupChangeEvent, RadioGroupItem, RadioGroupVariants };
-
-export default {
+const RadioGroupParts = {
   Root: RadioGroup,
   Item: RadioGroupItem,
 };
+
+export { RadioGroup, RadioGroupItem, RadioGroupVariants };
+
+export default RadioGroupParts;

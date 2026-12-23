@@ -1,20 +1,40 @@
 import Sheet from "./Sheet.astro";
 import SheetClose from "./SheetClose.astro";
-import SheetContent, { dialogBackdrop, sheetCloseButton, sheetContent } from "./SheetContent.astro";
-import SheetDescription, { sheetDescription } from "./SheetDescription.astro";
-import SheetFooter, { sheetFooter } from "./SheetFooter.astro";
-import SheetHeader, { sheetHeader } from "./SheetHeader.astro";
-import SheetTitle, { sheetTitle } from "./SheetTitle.astro";
+import SheetContent from "./SheetContent.astro";
+import SheetDescription from "./SheetDescription.astro";
+import SheetFooter from "./SheetFooter.astro";
+import SheetHeader from "./SheetHeader.astro";
+import SheetTitle from "./SheetTitle.astro";
 import SheetTrigger from "./SheetTrigger.astro";
-
-const SheetVariants = {
+import {
+  sheetBackdrop,
   sheetCloseButton,
+  sheetContent,
   sheetDescription,
   sheetFooter,
   sheetHeader,
   sheetTitle,
-  dialogBackdrop,
+} from "./variants";
+
+const SheetVariants = {
+  sheetBackdrop,
+  sheetCloseButton,
   sheetContent,
+  sheetDescription,
+  sheetFooter,
+  sheetHeader,
+  sheetTitle,
+};
+
+const SheetParts = {
+  Root: Sheet,
+  Trigger: SheetTrigger,
+  Content: SheetContent,
+  Header: SheetHeader,
+  Footer: SheetFooter,
+  Title: SheetTitle,
+  Description: SheetDescription,
+  Close: SheetClose,
 };
 
 export {
@@ -29,13 +49,4 @@ export {
   SheetVariants,
 };
 
-export default {
-  Root: Sheet,
-  Trigger: SheetTrigger,
-  Content: SheetContent,
-  Header: SheetHeader,
-  Footer: SheetFooter,
-  Title: SheetTitle,
-  Description: SheetDescription,
-  Close: SheetClose,
-};
+export default SheetParts;

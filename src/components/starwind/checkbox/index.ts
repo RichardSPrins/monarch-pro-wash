@@ -1,6 +1,12 @@
-import Checkbox, { checkbox } from "./Checkbox.astro";
+import Checkbox from "./Checkbox.astro";
+import { checkbox, checkboxIndicator, checkboxLabel, checkboxWrapper } from "./variants";
 
-const CheckboxVariants = { checkbox };
+const CheckboxVariants = {
+  checkbox,
+  checkboxIndicator,
+  checkboxLabel,
+  checkboxWrapper,
+};
 
 export { Checkbox, CheckboxVariants };
 

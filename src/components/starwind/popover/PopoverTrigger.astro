@@ -1,51 +1,23 @@
 ---
+import PopoverPrimitive from "@starwind-ui/astro/popover";
 import type { HTMLAttributes } from "astro/types";
-import { tv } from "tailwind-variants";
+import { popoverTrigger } from "./variants";
 
-type Props = Omit<HTMLAttributes<"button">, "role" | "type"> & {
-  /**
-   * When true, the component will render its child element with a simple wrapper instead of a button component
-   */
+type Props = HTMLAttributes<"button"> & {
   asChild?: boolean;
 };
 
-export const popoverTrigger = tv({
-  base: [
-    "starwind-popover-trigger",
-    "inline-flex items-center justify-center",
-    "focus-visible:ring-outline/50 transition-[color,box-shadow] outline-none focus-visible:ring-3",
-    "disabled:pointer-events-none",
-  ],
-});
+const { asChild = false, class: className, ...rest } = Astro.props;
 
-const { class: className, asChild = false, ...rest } = Astro.props;
-
-let hasChildren = false;
-if (Astro.slots.has("default")) {
-  hasChildren = true;
-}
+const triggerBaseClassName = popoverTrigger({ class: className });
+const triggerClassName = asChild ? className : triggerBaseClassName;
 ---
 
-{
-  asChild && hasChildren ? (
-    <div
-      class:list={["starwind-popover-trigger", className]}
-      data-slot="popover-trigger"
-      data-as-child
-    >
-      <slot />
-    </div>
-  ) : (
-    <button
-      class={popoverTrigger({ class: className })}
-      type="button"
-      aria-haspopup="dialog"
-      aria-expanded="false"
-      data-state="closed"
-      {...rest}
-      data-slot="popover-trigger"
-    >
-      <slot />
-    </button>
-  )
-}
+<PopoverPrimitive.Trigger
+  class={triggerClassName}
+  asChild={asChild}
+  data-slot="popover-trigger"
+  {...rest}
+>
+  <slot />
+</PopoverPrimitive.Trigger>

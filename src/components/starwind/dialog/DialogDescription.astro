@@ -1,14 +1,17 @@
 ---
+import DialogPrimitive from "@starwind-ui/astro/dialog";
 import type { HTMLAttributes } from "astro/types";
-import { tv } from "tailwind-variants";
+import { dialogDescription } from "./variants";
 
 type Props = HTMLAttributes<"p">;
-
-export const dialogDescription = tv({ base: "text-muted-foreground" });
 
 const { class: className, ...rest } = Astro.props;
 ---
 
-<p class={dialogDescription({ class: className })} {...rest} data-slot="dialog-description">
+<DialogPrimitive.Description
+  class={dialogDescription({ class: className })}
+  {...rest}
+  data-slot="dialog-description"
+>
   <slot />
-</p>
+</DialogPrimitive.Description>

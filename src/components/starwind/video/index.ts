@@ -1,4 +1,5 @@
-import Video, { video } from "./Video.astro";
+import Video from "./Video.astro";
+import { video } from "./variants";
 
 const VideoVariants = {
   video,
