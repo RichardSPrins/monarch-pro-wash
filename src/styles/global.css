@@ -953,3 +953,42 @@
 .blog-search-form { display: flex; gap: 0.5rem; margin: 0 0 1.5rem; max-width: 32rem; }
 .blog-search-input { flex: 1 1 auto; min-width: 0; padding: 0.55rem 0.85rem; border: 1px solid var(--color-border, color-mix(in srgb, currentColor 20%, transparent)); border-radius: var(--t-radius); background: var(--color-background); color: var(--color-foreground); }
 .blog-search-btn { padding: 0.55rem 1.1rem; border: 0; border-radius: var(--t-radius); background: var(--color-primary); color: var(--color-primary-foreground, #fff); font-weight: 600; cursor: pointer; }
+
+/* ---------------------------------------------------------------------------
+   Starwind portalled popups: give the positioner a stacking level.
+
+   Every Starwind component that floats a panel (select, combobox, dropdown and
+   context menu, navigation menu, popover, hover card, tooltip) portals it to
+   <body> inside a positioner element. The RUNTIME SETS NO z-index ANYWHERE —
+   verified: zero occurrences across @starwind-ui/runtime. The panel itself
+   carries `z-50`, but `position: fixed` always creates a stacking context, so
+   that z-50 is scoped INSIDE the positioner and never competes at the root.
+   The positioner lands at `z-index: auto`, i.e. 0.
+
+   Consequence: any page content in a stacking context above 0 paints over the
+   panel. On the home page the quote form sits in `.section-container.relative
+   .z-10`, so opening the service dropdown rendered the panel BEHIND the form —
+   it was present, correctly positioned and fully opaque, and simply invisible.
+   It read as "the select is broken".
+
+   This surfaced in the 2026-12-22 Runtime migration. The pre-Runtime select
+   rendered its panel inside the select root, in the same stacking context as
+   the form, so the bug could not occur.
+
+   50 matches Starwind's own overlay tier (dialog, sheet, alert-dialog, toast
+   and the panels themselves all use z-50) and stays below the consent banner
+   at 90, which must cover everything. A panel opened from inside a dialog
+   still wins: both sit at 50 and the portal is appended to <body> last.
+
+   Lives here, not in src/components/starwind/, so `starwind update` cannot
+   revert it. Delete it only once the runtime ships its own z-index.
+--------------------------------------------------------------------------- */
+[data-sw-select-positioner],
+[data-sw-combobox-positioner],
+[data-sw-menu-positioner],
+[data-sw-nav-menu-positioner],
+[data-sw-popover-positioner],
+[data-sw-preview-card-positioner],
+[data-sw-tooltip-positioner] {
+  z-index: 50;
+}

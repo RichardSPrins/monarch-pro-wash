@@ -221,42 +221,22 @@ if (breadcrumbItems.length > 1 && page.id !== "index") {
       document.addEventListener("astro:page-load", captureUtms);
     </script>
     <script src="@lib/nav.js"></script>
-    <script is:inline>
-      // helper functions to toggle dark mode
-      function enableDarkMode() {
-        document.body.classList.add("dark-mode");
-        localStorage.setItem("theme", "dark");
-      }
+    <!--
+      No theme script here on purpose.
 
-      function disableDarkMode() {
-        document.body.classList.remove("dark-mode");
-        localStorage.setItem("theme", "light");
-      }
+      A starter-template dark-mode script used to live at this spot and it was
+      broken twice over: it ran in <head>, where `document.body` is still null,
+      so it threw `Cannot read properties of null (reading 'classList')` on
+      every single page load; and the class it set, `dark-mode`, is styled
+      nowhere — this design system keys dark off `.dark` (see the
+      `@custom-variant dark` in global.css and starwind.css). Deleting it
+      removed a console error on every page and changed nothing visually.
 
-      function setTheme() {
-        // default to the light theme
-        let theme = "light";
-
-        // check localStorage for a saved 'theme' variable. if it's there, the user has visited before, so apply the necessary theme choices
-        if (localStorage.getItem("theme")) {
-          theme = localStorage.getItem("theme");
-        }
-        // if it's not there, check to see if the user has applied dark mode preferences themselves in the browser
-        else if (
-          window.matchMedia &&
-          window.matchMedia("(prefers-color-scheme: dark)").matches
-        ) {
-          theme = "dark";
-        }
-
-        // if there is no preference set, the default of light will be used. apply accordingly
-        theme === "dark" ? enableDarkMode() : disableDarkMode();
-      }
-
-      setTheme();
-
-      document.addEventListener("astro:after-swap", setTheme); // For View Transitions purposes - astro:after-swap ensures that the theme is kept after navigating to a new page.
-    </script>
+      To add dark mode properly: toggle `dark` on `document.documentElement`
+      (not body), from an `is:inline` script that may stay in <head> because
+      documentElement exists during head parsing, and re-apply it on
+      `astro:after-swap` for view transitions. The tokens already exist.
+    -->
   </head>
 
   <body>
